@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XunsBiliSift</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <div class="brand-mark" aria-hidden="true">XS</div>
+        <div class="brand-copy">
+          <h1>XunsBiliSift</h1>
+          <p id="page-status" class="status">
+            <span class="status-dot"></span>
+            <span class="status-text">正在连接页面…</span>
+          </p>
+        </div>
+        <label class="master-switch" title="启用或停用助手">
+          <input id="enabled" type="checkbox" />
+          <span class="switch-ui"></span>
+        </label>
+      </header>
+
+      <section class="section quick-section" aria-labelledby="quick-title">
+        <div class="section-title-row">
+          <h2 id="quick-title">快捷操作</h2>
+          <span class="section-note">仅视频页可用</span>
+        </div>
+        <div class="quick-grid">
+          <button class="quick-button" type="button" data-action="cycle-rate">
+            <span class="quick-icon" id="current-rate">1×</span>
+            <span>切换倍速</span>
+          </button>
+          <button class="quick-button" type="button" data-action="copy-timestamp">
+            <span class="quick-icon">链</span>
+            <span>复制时间链接</span>
+          </button>
+          <button class="quick-button" type="button" data-action="screenshot">
+            <span class="quick-icon">截</span>
+            <span>保存视频截帧</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="section settings-section" aria-labelledby="settings-title">
+        <h2 id="settings-title">页面设置</h2>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>悬浮工具栏</strong>
+            <small>首页显示过滤入口，视频页显示完整工具</small>
+          </span>
+          <span class="toggle">
+            <input id="showFloatingPanel" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>记住播放倍速</strong>
+            <small>切换视频后自动沿用上次速度</small>
+          </span>
+          <span class="toggle">
+            <input id="rememberPlaybackRate" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row select-row">
+          <span class="setting-copy">
+            <strong>默认倍速</strong>
+            <small>可在播放器中继续手动修改</small>
+          </span>
+          <select id="playbackRate" aria-label="默认播放倍速">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1">1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>隐藏弹幕</strong>
+            <small>只隐藏画面上的弹幕层</small>
+          </span>
+          <span class="toggle">
+            <input id="hideDanmaku" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>隐藏充电专属视频</strong>
+            <small>自动过滤列表和推荐中的充电内容</small>
+          </span>
+          <span class="toggle">
+            <input id="hideChargeVideos" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>隐藏首页广告</strong>
+            <small>过滤带“广告”标识的商业卡片</small>
+          </span>
+          <span class="toggle">
+            <input id="hideHomeAds" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>隐藏推广视频</strong>
+            <small>过滤右下角带小火箭的推广内容</small>
+          </span>
+          <span class="toggle">
+            <input id="hidePromotedVideos" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>隐藏播放页广告</strong>
+            <small>过滤右侧推荐列表顶部的广告卡片</small>
+          </span>
+          <span class="toggle">
+            <input id="hideSidebarAds" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <div class="content-filter-block">
+          <span class="setting-copy">
+            <strong>内容类型过滤</strong>
+            <small>每项会明确显示“保留”或“已屏蔽”</small>
+          </span>
+          <div class="filter-chip-grid">
+            <label class="filter-chip">
+              <input id="hideLiveContent" type="checkbox" />
+              <span>直播</span>
+            </label>
+            <label class="filter-chip">
+              <input id="hideBangumiContent" type="checkbox" />
+              <span>番剧</span>
+            </label>
+            <label class="filter-chip">
+              <input id="hideMovieContent" type="checkbox" />
+              <span>电影</span>
+            </label>
+            <label class="filter-chip">
+              <input id="hideTvContent" type="checkbox" />
+              <span>电视剧</span>
+            </label>
+            <label class="filter-chip">
+              <input id="hideGuochuangContent" type="checkbox" />
+              <span>国创</span>
+            </label>
+            <label class="filter-chip">
+              <input id="hideVarietyContent" type="checkbox" />
+              <span>综艺</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="advanced-filter-block">
+          <span class="setting-copy">
+            <strong>高级视频过滤</strong>
+            <small>不同类别规则任一命中即屏蔽</small>
+          </span>
+
+          <label class="advanced-field">
+            <span>标题关键词</span>
+            <textarea id="titleKeywords" rows="3" maxlength="1000" placeholder="每行一个，也可用逗号分隔" spellcheck="false"></textarea>
+          </label>
+
+          <label class="advanced-field advanced-field-inline">
+            <span>标题匹配逻辑</span>
+            <select id="titleKeywordLogic" aria-label="标题关键词匹配逻辑">
+              <option value="or">OR · 任一命中</option>
+              <option value="and">AND · 全部命中</option>
+            </select>
+          </label>
+
+          <label class="advanced-field">
+            <span>UP 名称 / UID 关键词</span>
+            <textarea id="uploaderKeywords" rows="3" maxlength="1000" placeholder="支持名称或 UID 的部分匹配" spellcheck="false"></textarea>
+          </label>
+
+          <label class="advanced-field advanced-field-inline">
+            <span>UP 关键词逻辑</span>
+            <select id="uploaderKeywordLogic" aria-label="UP 关键词匹配逻辑">
+              <option value="or">OR · 任一命中</option>
+              <option value="and">AND · 全部命中</option>
+            </select>
+          </label>
+
+          <label class="advanced-field">
+            <span>指定 UP（精确匹配）</span>
+            <textarea id="blockedUploaders" rows="3" maxlength="800" placeholder="每行填写 UP 名称、UID 或空间链接" spellcheck="false"></textarea>
+          </label>
+
+          <div class="duration-filter-grid">
+            <label class="advanced-field">
+              <span>最短时长（分钟）</span>
+              <input id="minVideoDuration" type="number" min="0" max="10000" step="1" placeholder="0" />
+            </label>
+            <label class="advanced-field">
+              <span>最长时长（分钟）</span>
+              <input id="maxVideoDuration" type="number" min="0" max="10000" step="1" placeholder="0" />
+            </label>
+          </div>
+
+          <p class="advanced-filter-help">
+            留空或填 0 表示不限。无法识别时长的卡片会保留；上下限填反时会自动校正。
+          </p>
+        </div>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>专注模式</strong>
+            <small>隐藏推荐列表、广告和评论区</small>
+          </span>
+          <span class="toggle">
+            <input id="focusMode" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+      </section>
+
+      <footer class="footer">
+        快捷键：Alt + Shift + R / C / S / D / F
+      </footer>
+    </main>
+    <div id="popup-toast" class="popup-toast" role="status" aria-live="polite"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

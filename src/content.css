@@ -1,0 +1,512 @@
+html[data-bili-helper-hide-danmaku] .bpx-player-render-dm-wrap,
+html[data-bili-helper-hide-danmaku] .bpx-player-row-dm-wrap,
+html[data-bili-helper-hide-danmaku] .bpx-player-adv-dm-wrap,
+html[data-bili-helper-hide-danmaku] .bpx-player-bas-dm-wrap,
+html[data-bili-helper-hide-danmaku] .bpx-player-cmd-dm-wrap,
+html[data-bili-helper-hide-danmaku] .bpx-player-dm-wrap,
+html[data-bili-helper-hide-danmaku] .bilibili-player-video-danmaku,
+html[data-bili-helper-hide-danmaku] .danmaku-screen {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+html[data-bili-helper-hide-charge-videos]
+  [data-bili-helper-charge-video] {
+  display: none !important;
+}
+
+html[data-bili-helper-hide-sidebar-ads]
+  .right-container
+  .video-card-ad-small,
+html[data-bili-helper-hide-sidebar-ads] .right-container .ad-report,
+html[data-bili-helper-hide-sidebar-ads]
+  .right-container
+  [data-is-ad="true"] {
+  display: none !important;
+}
+
+html[data-bili-helper-hide-home-ads] [data-bili-helper-home-ad],
+html[data-bili-helper-hide-promoted-videos]
+  [data-bili-helper-promoted-video],
+html[data-bili-helper-hide-content-live]
+  [data-bili-helper-content-type="live"],
+html[data-bili-helper-hide-content-bangumi]
+  [data-bili-helper-content-type="bangumi"],
+html[data-bili-helper-hide-content-movie]
+  [data-bili-helper-content-type="movie"],
+html[data-bili-helper-hide-content-tv]
+  [data-bili-helper-content-type="tv"],
+html[data-bili-helper-hide-content-guochuang]
+  [data-bili-helper-content-type="guochuang"],
+html[data-bili-helper-hide-content-variety]
+  [data-bili-helper-content-type="variety"],
+html[data-bili-helper-hide-advanced-videos]
+  [data-bili-helper-advanced-filter] {
+  display: none !important;
+}
+
+html[data-bili-helper-focus-mode] .right-container,
+html[data-bili-helper-focus-mode] .recommend-list-v1,
+html[data-bili-helper-focus-mode] #reco_list,
+html[data-bili-helper-focus-mode] .video-page-card-small,
+html[data-bili-helper-focus-mode] .video-page-special-card-small,
+html[data-bili-helper-focus-mode] .video-card-ad-small,
+html[data-bili-helper-focus-mode] .pop-live-small-mode,
+html[data-bili-helper-focus-mode] #commentapp,
+html[data-bili-helper-focus-mode] .comment-container,
+html[data-bili-helper-focus-mode] .reply-warp,
+html[data-bili-helper-focus-mode] .bili-comments,
+html[data-bili-helper-focus-mode] .ad-report {
+  display: none !important;
+}
+
+#bili-helper-root {
+  --bh-accent: #fb7299;
+  --bh-accent-soft: rgba(251, 114, 153, 0.14);
+  --bh-bg: rgba(255, 255, 255, 0.94);
+  --bh-border: rgba(0, 0, 0, 0.08);
+  --bh-muted: #72747b;
+  --bh-text: #18191c;
+  color: var(--bh-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  position: fixed;
+  right: 20px;
+  top: 38%;
+  z-index: 2147483646;
+}
+
+#bili-helper-root[hidden] {
+  display: none !important;
+}
+
+#bili-helper-root,
+#bili-helper-root * {
+  box-sizing: border-box;
+}
+
+#bili-helper-root .bh-shell {
+  align-items: stretch;
+  backdrop-filter: blur(18px);
+  background: var(--bh-bg);
+  border: 1px solid var(--bh-border);
+  border-radius: 14px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+  width: 126px;
+}
+
+#bili-helper-root .bh-shell:hover {
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+#bili-helper-root .bh-brand,
+#bili-helper-root .bh-action {
+  -webkit-tap-highlight-color: transparent;
+  align-items: center;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  outline: none;
+}
+
+#bili-helper-root .bh-brand {
+  background: linear-gradient(135deg, #fb7299, #ff9db8);
+  color: #fff;
+  cursor: grab;
+  font-weight: 700;
+  gap: 8px;
+  height: 40px;
+  justify-content: center;
+  letter-spacing: 0.02em;
+  padding: 0 10px;
+  touch-action: none;
+  user-select: none;
+}
+
+#bili-helper-root.bh-dragging .bh-brand {
+  cursor: grabbing;
+}
+
+#bili-helper-root.bh-dragging .bh-shell,
+#bili-helper-root.bh-dragging .bh-shell:hover {
+  transform: none;
+  transition: none;
+}
+
+#bili-helper-root .bh-brand-mark {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  display: inline-flex;
+  font-size: 14px;
+  height: 25px;
+  justify-content: center;
+  width: 25px;
+}
+
+#bili-helper-root .bh-brand-arrow {
+  font-size: 11px;
+  margin-left: auto;
+  opacity: 0.86;
+  transition: transform 160ms ease;
+}
+
+#bili-helper-root .bh-actions {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+}
+
+#bili-helper-root.bh-home-mode .bh-video-action {
+  display: none;
+}
+
+#bili-helper-root .bh-action {
+  border-radius: 9px;
+  gap: 9px;
+  min-height: 34px;
+  padding: 6px 9px;
+  text-align: left;
+  transition: background-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+
+#bili-helper-root .bh-action:hover,
+#bili-helper-root .bh-action:focus-visible {
+  background: rgba(0, 0, 0, 0.055);
+}
+
+#bili-helper-root .bh-action.is-active {
+  background: var(--bh-accent-soft);
+  color: #e85b87;
+}
+
+#bili-helper-root .bh-action-icon {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.055);
+  border-radius: 7px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  height: 23px;
+  justify-content: center;
+  min-width: 23px;
+  padding-inline: 4px;
+}
+
+#bili-helper-root .bh-action.is-active .bh-action-icon {
+  background: rgba(251, 114, 153, 0.18);
+}
+
+#bili-helper-root .bh-settings {
+  backdrop-filter: blur(20px);
+  background: var(--bh-bg);
+  border: 1px solid var(--bh-border);
+  border-radius: 14px;
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.2);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 13px;
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 0;
+  width: min(306px, calc(100vw - 80px));
+}
+
+#bili-helper-root .bh-settings[hidden] {
+  display: none !important;
+}
+
+#bili-helper-root.bh-settings-open-right .bh-settings {
+  left: calc(100% + 10px);
+  right: auto;
+}
+
+#bili-helper-root .bh-settings-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+#bili-helper-root .bh-settings-header > div,
+#bili-helper-root .bh-setting-row > span {
+  display: flex;
+  flex-direction: column;
+}
+
+#bili-helper-root .bh-settings-header strong {
+  font-size: 14px;
+}
+
+#bili-helper-root .bh-settings-header small,
+#bili-helper-root .bh-setting-row small {
+  color: var(--bh-muted);
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+#bili-helper-root .bh-settings-close {
+  align-items: center;
+  appearance: none;
+  background: rgba(0, 0, 0, 0.055);
+  border: 0;
+  border-radius: 8px;
+  color: var(--bh-muted);
+  cursor: pointer;
+  display: flex;
+  font-size: 18px;
+  height: 28px;
+  justify-content: center;
+  line-height: 1;
+  width: 28px;
+}
+
+#bili-helper-root .bh-settings-list {
+  border-bottom: 1px solid var(--bh-border);
+  border-top: 1px solid var(--bh-border);
+}
+
+#bili-helper-root .bh-setting-row {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 7px 2px;
+}
+
+#bili-helper-root .bh-setting-row + .bh-setting-row {
+  border-top: 1px solid var(--bh-border);
+}
+
+#bili-helper-root .bh-setting-row input {
+  accent-color: var(--bh-accent);
+  cursor: pointer;
+  flex: 0 0 auto;
+  height: 17px;
+  width: 17px;
+}
+
+#bili-helper-root .bh-settings-subtitle {
+  color: var(--bh-muted);
+  font-size: 11px;
+  font-weight: 600;
+  margin: 12px 0 8px;
+}
+
+#bili-helper-root .bh-filter-chips {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+#bili-helper-root .bh-filter-chips label {
+  cursor: pointer;
+  position: relative;
+}
+
+#bili-helper-root .bh-filter-chips input {
+  height: 0;
+  opacity: 0;
+  position: absolute;
+  width: 0;
+}
+
+#bili-helper-root .bh-filter-chips span {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.045);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--bh-muted);
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  height: 40px;
+  justify-content: center;
+}
+
+#bili-helper-root .bh-filter-chips span::after {
+  content: "保留";
+  font-size: 9px;
+  font-weight: 400;
+  margin-top: 1px;
+  opacity: 0.76;
+}
+
+#bili-helper-root .bh-filter-chips input:checked + span {
+  background: var(--bh-accent-soft);
+  border-color: rgba(251, 114, 153, 0.3);
+  color: #e85b87;
+  font-weight: 600;
+}
+
+#bili-helper-root .bh-filter-chips input:checked + span::after {
+  content: "已屏蔽";
+}
+
+#bili-helper-root .bh-advanced-filter {
+  background: rgba(0, 0, 0, 0.025);
+  border: 1px solid var(--bh-border);
+  border-radius: 11px;
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}
+
+#bili-helper-root .bh-filter-field {
+  display: grid;
+  gap: 5px;
+}
+
+#bili-helper-root .bh-filter-field > span {
+  color: var(--bh-text);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+#bili-helper-root .bh-filter-field-inline {
+  align-items: center;
+  grid-template-columns: 1fr auto;
+}
+
+#bili-helper-root .bh-filter-field textarea,
+#bili-helper-root .bh-filter-field select,
+#bili-helper-root .bh-filter-field input[type="number"] {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--bh-border);
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  outline: none;
+  width: 100%;
+}
+
+#bili-helper-root .bh-filter-field textarea {
+  line-height: 1.45;
+  min-height: 48px;
+  padding: 7px 8px;
+  resize: vertical;
+}
+
+#bili-helper-root .bh-filter-field select,
+#bili-helper-root .bh-filter-field input[type="number"] {
+  height: 30px;
+  padding: 0 8px;
+}
+
+#bili-helper-root .bh-filter-field-inline select {
+  cursor: pointer;
+  width: 126px;
+}
+
+#bili-helper-root .bh-filter-field textarea:focus,
+#bili-helper-root .bh-filter-field select:focus,
+#bili-helper-root .bh-filter-field input[type="number"]:focus {
+  border-color: rgba(251, 114, 153, 0.6);
+  box-shadow: 0 0 0 2px rgba(251, 114, 153, 0.12);
+}
+
+#bili-helper-root .bh-duration-fields {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#bili-helper-root .bh-filter-help {
+  color: var(--bh-muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+#bili-helper-root .bh-settings::-webkit-scrollbar {
+  width: 5px;
+}
+
+#bili-helper-root .bh-settings::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.35);
+  border-radius: 999px;
+}
+
+#bili-helper-root.bh-collapsed .bh-shell {
+  border-radius: 13px;
+  width: 44px;
+}
+
+#bili-helper-root.bh-collapsed .bh-brand {
+  height: 44px;
+  padding: 0;
+}
+
+#bili-helper-root.bh-collapsed .bh-brand-text,
+#bili-helper-root.bh-collapsed .bh-brand-arrow,
+#bili-helper-root.bh-collapsed .bh-actions {
+  display: none;
+}
+
+#bili-helper-root .bh-toast {
+  background: rgba(24, 25, 28, 0.92);
+  border-radius: 9px;
+  color: #fff;
+  max-width: 220px;
+  opacity: 0;
+  padding: 8px 11px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  transform: translateY(-4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  white-space: nowrap;
+}
+
+#bili-helper-root .bh-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-color-scheme: dark) {
+  #bili-helper-root {
+    --bh-bg: rgba(35, 36, 40, 0.94);
+    --bh-border: rgba(255, 255, 255, 0.1);
+    --bh-muted: #a9abb3;
+    --bh-text: #f1f2f3;
+  }
+
+  #bili-helper-root .bh-action:hover,
+  #bili-helper-root .bh-action:focus-visible,
+  #bili-helper-root .bh-action-icon {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  #bili-helper-root .bh-advanced-filter,
+  #bili-helper-root .bh-filter-field textarea,
+  #bili-helper-root .bh-filter-field select,
+  #bili-helper-root .bh-filter-field input[type="number"] {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+@media (max-width: 760px) {
+  #bili-helper-root {
+    right: 10px;
+    top: auto;
+    bottom: 72px;
+  }
+}
