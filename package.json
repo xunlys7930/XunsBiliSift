@@ -1,6 +1,6 @@
 {
   "name": "xuns-bili-sift",
-  "version": "0.8.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "哔哩哔哩内容筛选助手：提供可拖动面板、视频快捷工具，以及广告、关键词、UP 主、时长和内容类型过滤。",

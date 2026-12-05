@@ -44,6 +44,104 @@
         </div>
       </section>
 
+      <section class="section settings-section" aria-labelledby="skip-title">
+        <div class="skip-header-row">
+          <h2 id="skip-title">自动空降</h2>
+          <span class="section-note" id="saved-time-text">已节省 0 秒</span>
+        </div>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>启用自动空降</strong>
+            <small>弹幕/评论本地识别与进度条色块</small>
+          </span>
+          <span class="toggle">
+            <input id="enableAutoSkip" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row select-row">
+          <span class="setting-copy">
+            <strong>恰饭广告</strong>
+            <small>识别到商业口播/植入时的处理方式</small>
+          </span>
+          <select id="skipSponsorMode" aria-label="恰饭广告处理方式">
+            <option value="auto">自动跳过</option>
+            <option value="manual">手动按钮</option>
+            <option value="show">仅进度条</option>
+            <option value="off">关闭</option>
+          </select>
+        </label>
+
+        <label class="setting-row select-row">
+          <span class="setting-copy">
+            <strong>无偿/自推</strong>
+            <small>关注/三连/周边自推段落</small>
+          </span>
+          <select id="skipSelfPromoMode" aria-label="无偿自推处理方式">
+            <option value="auto">自动跳过</option>
+            <option value="manual">手动按钮</option>
+            <option value="show">仅进度条</option>
+            <option value="off">关闭</option>
+          </select>
+        </label>
+
+        <label class="setting-row select-row">
+          <span class="setting-copy">
+            <strong>片头 / 开场</strong>
+            <small>片头曲或固定开场</small>
+          </span>
+          <select id="skipIntroMode" aria-label="片头开场处理方式">
+            <option value="auto">自动跳过</option>
+            <option value="manual">手动按钮</option>
+            <option value="show">仅进度条</option>
+            <option value="off">关闭</option>
+          </select>
+        </label>
+
+        <label class="setting-row select-row">
+          <span class="setting-copy">
+            <strong>片尾 / 鸣谢</strong>
+            <small>片尾曲或鸣谢名单</small>
+          </span>
+          <select id="skipOutroMode" aria-label="片尾鸣谢处理方式">
+            <option value="auto">自动跳过</option>
+            <option value="manual">手动按钮</option>
+            <option value="show">仅进度条</option>
+            <option value="off">关闭</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>显示精彩空降点</strong>
+            <small>仅在进度条标出高能点，永不自动跳</small>
+          </span>
+          <span class="toggle">
+            <input id="showPoiHighlight" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>搬运视频查上游 SponsorBlock</strong>
+            <small>识别 YouTube 链接或手动 ID 时只读查询</small>
+          </span>
+          <span class="toggle">
+            <input id="enableUpstreamSB" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <div class="skip-io-row">
+          <button type="button" class="skip-io-btn" id="export-skip-btn">导出本地标记 JSON</button>
+          <button type="button" class="skip-io-btn" id="import-skip-btn">导入 JSON</button>
+          <input type="file" id="import-skip-file" accept=".json,application/json" hidden />
+        </div>
+      </section>
+
       <section class="section settings-section" aria-labelledby="settings-title">
         <h2 id="settings-title">页面设置</h2>
 
@@ -136,6 +234,17 @@
           </span>
           <span class="toggle">
             <input id="hideActivityBanners" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>屏蔽自动登录弹窗</strong>
+            <small>隐藏未登录自动弹窗，主动点击登录时放行</small>
+          </span>
+          <span class="toggle">
+            <input id="hideAutoLoginModal" type="checkbox" />
             <span class="toggle-ui"></span>
           </span>
         </label>

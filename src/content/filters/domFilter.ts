@@ -282,7 +282,7 @@ function markContentTypeCards(
     if (card.closest(`#${ROOT_ID}`)) continue;
     const container = getFilterContainer(card);
     clearCardMarker(card, "data-bili-helper-content-type");
-    if (isPureSkeletonCard(card)) continue;
+    if (card.closest(".load-more-anchor") || isPureSkeletonCard(card)) continue;
 
     const types = detectCardContentTypes(card);
     if (types.length === 0) continue;
@@ -292,6 +292,10 @@ function markContentTypeCards(
       "data-bili-helper-content-type",
       blockedType || types[0]
     );
+  }
+
+  for (const anchor of document.querySelectorAll(".load-more-anchor")) {
+    anchor.removeAttribute("data-bili-helper-content-type");
   }
 }
 
@@ -501,10 +505,14 @@ function markVideoPageAds(scope: ParentNode, settings: HelperSettings): void {
 
       const text = (card.textContent || "").replace(/\s+/g, "");
       const hasAdHref = Boolean(
-        card.querySelector('a[href*="cm.bilibili.com"], a[href*="game.bilibili.com"]')
+        card.querySelector(
+          'a[href*="cm.bilibili.com"], a[href*="game.bilibili.com"], a[href*="blackboard/era"], a[href*="member.bilibili.com"]'
+        )
       );
       const hasAdFlag = Boolean(
-        card.matches('[data-is-ad="true"], .video-page-game-card-small') ||
+        card.matches(
+          '[data-is-ad="true"], .video-page-game-card-small, .video-page-special-card-small'
+        ) ||
           card.querySelector('[data-is-ad="true"], .ad-mark') ||
           text.includes("点击即玩")
       );
@@ -551,7 +559,7 @@ function markVideoPageAds(scope: ParentNode, settings: HelperSettings): void {
 
   if (settings.hideActivityBanners) {
     const activityBlocks = document.querySelectorAll(
-      ".activity-m-v1, #activity_vote, .video-activity-banner, .left-container-under-player > *"
+      ".activity-m-v1, #activity_vote, .video-activity-banner, .video-resource-list, .left-container-under-player > *"
     );
     for (const block of activityBlocks) {
       if (
@@ -566,8 +574,11 @@ function markVideoPageAds(scope: ParentNode, settings: HelperSettings): void {
 
       const text = (block.textContent || "").replace(/\s+/g, "");
       const isActivity = Boolean(
-        block.matches(".activity-m-v1, #activity_vote, .video-activity-banner") ||
-          (text.includes("本视频参加了") && text.includes("活动"))
+        block.matches(
+          ".activity-m-v1, #activity_vote, .video-activity-banner, .video-resource-list"
+        ) ||
+          (text.includes("本视频参加了") && text.includes("活动")) ||
+          (text.includes("本视频参加过") && text.includes("活动"))
       );
       if (isActivity) {
         block.setAttribute("data-bili-helper-activity-banner", "");

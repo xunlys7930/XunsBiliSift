@@ -21,6 +21,10 @@ export function applyPageModes(settings: HelperSettings): void {
     enabled && settings.hideActivityBanners
   );
   root.toggleAttribute(
+    "data-bili-helper-hide-login-prompts",
+    enabled && settings.hideAutoLoginModal
+  );
+  root.toggleAttribute(
     "data-bili-helper-hide-home-ads",
     enabled && settings.hideHomeAds
   );
@@ -39,4 +43,11 @@ export function applyPageModes(settings: HelperSettings): void {
       enabled && Boolean(settings[def.settingKey])
     );
   }
+}
+
+export function setBlockLoginModalAttribute(active: boolean): void {
+  document.documentElement.toggleAttribute(
+    "data-bili-helper-block-login-modal",
+    active
+  );
 }

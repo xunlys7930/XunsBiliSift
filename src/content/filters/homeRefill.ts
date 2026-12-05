@@ -16,10 +16,13 @@ export function isHiddenByHelper(element: Element): boolean {
 }
 
 export function isPureSkeletonCard(card: Element): boolean {
+  if (card.matches(".load-more-anchor") || card.closest(".load-more-anchor")) {
+    return true;
+  }
   if (card.querySelector("a[href]")) return false;
   return Boolean(
-    card.matches(".bili-video-card__skeleton:not(.hide)") ||
-      card.querySelector(".bili-video-card__skeleton:not(.hide)")
+    card.matches(".bili-video-card__skeleton:not(.hide), .floor-skeleton") ||
+      card.querySelector(".bili-video-card__skeleton:not(.hide), .floor-skeleton")
   );
 }
 
@@ -80,10 +83,23 @@ export class HomeRefillGuardian {
 
     let visibleRealCount = 0;
     let hiddenByHelperCount = 0;
-    const viewportSkeletons: HTMLElement[] = [];
+    let anchorInViewport = false;
+    const unlockTargets: HTMLElement[] = [];
 
     for (const container of containers) {
       for (const child of container.children) {
+        if (child.matches(".load-more-anchor")) {
+          const rect = child.getBoundingClientRect();
+          if (
+            rect.height > 0 &&
+            rect.top < window.innerHeight + 200 &&
+            rect.bottom > 0
+          ) {
+            anchorInViewport = true;
+            unlockTargets.push(child as HTMLElement);
+          }
+          continue;
+        }
         if (isHiddenByHelper(child)) {
           hiddenByHelperCount += 1;
           continue;
@@ -92,10 +108,10 @@ export class HomeRefillGuardian {
           const rect = child.getBoundingClientRect();
           if (
             rect.height > 0 &&
-            rect.top < window.innerHeight + 120 &&
+            rect.top < window.innerHeight + 160 &&
             rect.bottom > 0
           ) {
-            viewportSkeletons.push(child as HTMLElement);
+            unlockTargets.push(child as HTMLElement);
           }
           continue;
         }
@@ -113,7 +129,7 @@ export class HomeRefillGuardian {
     const now = Date.now();
     if (
       hiddenByHelperCount === 0 ||
-      viewportSkeletons.length < 2 ||
+      (!anchorInViewport && unlockTargets.length < 2) ||
       this.retryCount >= 4 ||
       now - this.lastUnlockAt < 1100
     ) {
@@ -123,7 +139,7 @@ export class HomeRefillGuardian {
     this.lastUnlockAt = now;
     this.retryCount += 1;
 
-    const previousDisplays = viewportSkeletons.map((node) => ({
+    const previousDisplays = unlockTargets.map((node) => ({
       node,
       display: node.style.display
     }));

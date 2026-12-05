@@ -17,6 +17,7 @@ import {
   scanFilteredCards
 } from "./filters/domFilter.ts";
 import { HomeRefillGuardian } from "./filters/homeRefill.ts";
+import { AutoLoginBlocker } from "./filters/loginBlocker.ts";
 import { applyPageModes } from "./filters/pageModes.ts";
 import {
   VideoController,
@@ -28,6 +29,7 @@ import {
   isSearchRoute,
   isVideoRoute
 } from "./player/videoController.ts";
+import { SkipController } from "./skip/skipController.ts";
 import { FloatingPanel } from "./ui/panel.ts";
 
 let settings: HelperSettings = { ...DEFAULT_SETTINGS };
@@ -48,12 +50,23 @@ const homeRefill = new HomeRefillGuardian(
   () => settings.enabled && isHomeRoute()
 );
 
+const loginBlocker = new AutoLoginBlocker({
+  shouldBlock: () => settings.enabled && settings.hideAutoLoginModal,
+  onAutoModalDismissed: () => videoController.resumeIfPausedByPopup(),
+  rootElementId: ROOT_ID
+});
+
 const videoController = new VideoController({
   getSettings: () => settings,
   onPersistRate: async (rate) => {
     await syncStorageSet({ playbackRate: rate });
   },
   onUiRefresh: () => panel.render()
+});
+
+const skipController = new SkipController({
+  getSettings: () => settings,
+  onStateChange: () => panel.render()
 });
 
 const panel: FloatingPanel = new FloatingPanel({
@@ -64,7 +77,15 @@ const panel: FloatingPanel = new FloatingPanel({
     videoController.currentVideo?.playbackRate || settings.playbackRate || 1,
   onAction: (action) => performAction(action),
   onSaveSettings: (values) => saveSettings(values),
-  onSavePosition: (position) => localStorageSet({ panelPosition: position })
+  onSavePosition: (position) => localStorageSet({ panelPosition: position }),
+  skipHandlers: {
+    getState: () => skipController.getState(),
+    getCurrentTime: () => videoController.currentVideo?.currentTime || 0,
+    seekTo: (sec) => skipController.seekTo(sec),
+    addLocalSegment: (params) => skipController.addLocalSegment(params),
+    removeLocalSegment: (id) => skipController.removeLocalSegment(id),
+    bindYouTubeId: (raw) => skipController.bindYouTubeId(raw)
+  }
 });
 
 function buildPageState(): PageState {
@@ -112,6 +133,7 @@ function discoverVideo(): void {
   discoverTimer = null;
   if (!isVideoRoute()) {
     videoController.currentVideo = null;
+    skipController.attachVideo(null);
     panel.ensure();
     return;
   }
@@ -119,8 +141,10 @@ function discoverVideo(): void {
   const video = getPlayerVideo();
   if (video) {
     videoController.bindVideo(video);
+    skipController.attachVideo(video);
   } else {
     videoController.currentVideo = null;
+    skipController.attachVideo(null);
   }
   panel.ensure();
 }
@@ -133,6 +157,8 @@ function scheduleDiscover(): void {
 async function saveSettings(values: Partial<HelperSettings>): Promise<void> {
   Object.assign(settings, values);
   applyPageModes(settings);
+  loginBlocker.syncAndSweep();
+  skipController.onSettingsUpdated();
   scheduleFilterScan(document);
 
   if (settings.enabled) {
@@ -159,15 +185,28 @@ async function performAction(
     let data: Record<string, unknown> = {};
     switch (action) {
       case "toggle-panel":
-        if (!settings.panelCollapsed) panel.settingsPanelOpen = false;
+        if (!settings.panelCollapsed) {
+          panel.settingsPanelOpen = false;
+          panel.skipPanelOpen = false;
+        }
         await saveSettings({ panelCollapsed: !settings.panelCollapsed });
         break;
       case "toggle-settings":
         panel.settingsPanelOpen = !panel.settingsPanelOpen;
+        if (panel.settingsPanelOpen) panel.skipPanelOpen = false;
         panel.render();
         break;
       case "close-settings":
         panel.settingsPanelOpen = false;
+        panel.render();
+        break;
+      case "toggle-skip-panel":
+        panel.skipPanelOpen = !panel.skipPanelOpen;
+        if (panel.skipPanelOpen) panel.settingsPanelOpen = false;
+        panel.render();
+        break;
+      case "close-skip-panel":
+        panel.skipPanelOpen = false;
         panel.render();
         break;
       case "cycle-rate": {
@@ -229,6 +268,7 @@ function handleRouteMaybeChanged(): void {
   lastUrl = location.href;
   homeRefill.reset();
   videoController.resetRoute();
+  skipController.onRouteChanged(isVideoRoute());
   scheduleDiscover();
   scheduleFilterScan(document);
 }
@@ -275,6 +315,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 
   applyPageModes(settings);
+  loginBlocker.syncAndSweep();
+  skipController.onSettingsUpdated();
   scheduleFilterScan(document);
   if (isVideoRoute()) {
     const video = getPlayerVideo();
@@ -301,22 +343,37 @@ window.addEventListener(BRIDGE_EVENTS.ROUTE_CHANGE, handleRouteMaybeChanged);
 const observer = new MutationObserver((records) => {
   const isVideoPage = isVideoRoute();
   let shouldDiscoverVideo = false;
+  let shouldSweepLogin = false;
   const needFilter = filtersNeedScanning(settings, isVideoPage);
 
   for (const record of records) {
     if (record.type !== "childList" || record.addedNodes.length === 0) continue;
-    if (isIgnorableMutationTarget(record.target)) continue;
 
-    if (isVideoPage) shouldDiscoverVideo = true;
-    if (needFilter) {
-      for (const node of record.addedNodes) {
-        if (node instanceof Element) {
-          scheduleFilterScan(node);
-        }
+    for (const node of record.addedNodes) {
+      if (!(node instanceof Element) || node.closest(`#${ROOT_ID}`)) continue;
+      if (
+        settings.enabled &&
+        settings.hideAutoLoginModal &&
+        (node.matches(
+          ".bili-mini-mask, .bili-mini-login-wrapper, .login-panel-popover, .bpx-player-dialog-wrap, .login-tip, .bottom-login-banner, .unlogin-popover"
+        ) ||
+          node.querySelector(
+            ".bili-mini-mask, .bili-mini-login-wrapper, .login-panel-popover, .bpx-player-dialog-wrap, .login-tip, .bottom-login-banner"
+          ))
+      ) {
+        shouldSweepLogin = true;
       }
+      if (needFilter && !isIgnorableMutationTarget(record.target)) {
+        scheduleFilterScan(node);
+      }
+    }
+
+    if (isVideoPage && !isIgnorableMutationTarget(record.target)) {
+      shouldDiscoverVideo = true;
     }
   }
 
+  if (shouldSweepLogin) loginBlocker.syncAndSweep();
   if (shouldDiscoverVideo) scheduleDiscover();
 });
 
@@ -336,7 +393,11 @@ void (async function init() {
 
   settings = { ...DEFAULT_SETTINGS, ...savedSettings };
   panel.panelPosition = localSettings.panelPosition;
+  loginBlocker.init();
+  skipController.init();
   applyPageModes(settings);
+  loginBlocker.syncAndSweep();
+  skipController.onRouteChanged(isVideoRoute());
   scheduleFilterScan(document);
   discoverVideo();
 })();

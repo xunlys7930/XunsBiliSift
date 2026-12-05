@@ -520,3 +520,42 @@ select:disabled,
 .app.is-disabled .quick-section {
   opacity: 0.58;
 }
+
+.skip-header-row {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 14px 8px;
+}
+
+.skip-header-row h2 {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.skip-io-row {
+  border-top: 1px solid #f0f1f3;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  padding: 11px 14px 13px;
+}
+
+.skip-io-btn {
+  appearance: none;
+  background: #f5f6f8;
+  border: 1px solid #e3e5e7;
+  border-radius: 8px;
+  color: #4c4e55;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  height: 32px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.skip-io-btn:hover {
+  background: #fff5f8;
+  border-color: rgba(251, 114, 153, 0.35);
+  color: #e85b87;
+}

@@ -13,6 +13,8 @@ html[data-bili-helper-hide-sidebar-ads] .right-container [data-is-ad="true"],
 html[data-bili-helper-hide-sidebar-ads] .right-container .vcd,
 html[data-bili-helper-hide-sidebar-ads] .right-container .bili-ad-card,
 html[data-bili-helper-hide-sidebar-ads] .right-container .video-page-game-card-small,
+html[data-bili-helper-hide-sidebar-ads] .right-container .video-page-special-card-small,
+html[data-bili-helper-hide-sidebar-ads] .right-container .right-bottom-banner,
 html[data-bili-helper-hide-sidebar-ads] #bannerAd,
 html[data-bili-helper-hide-sidebar-ads] .video-ad-creative-card,
 html[data-bili-helper-hide-sidebar-ads] .ad-report.strip-ad,
@@ -27,7 +29,22 @@ html[data-bili-helper-hide-sidebar-ads] [data-bili-helper-sidebar-ad] {
 html[data-bili-helper-hide-activity-banners] .activity-m-v1,
 html[data-bili-helper-hide-activity-banners] #activity_vote,
 html[data-bili-helper-hide-activity-banners] .video-activity-banner,
+html[data-bili-helper-hide-activity-banners] .video-resource-list,
 html[data-bili-helper-hide-activity-banners] [data-bili-helper-activity-banner] {
+  display: none !important;
+}
+
+html[data-bili-helper-hide-login-prompts] .login-tip,
+html[data-bili-helper-hide-login-prompts] .bottom-login-banner,
+html[data-bili-helper-hide-login-prompts] .unlogin-popover,
+html[data-bili-helper-hide-login-prompts] .vip-login-tip,
+html[data-bili-helper-hide-login-prompts] .login-popover-wrap {
+  display: none !important;
+}
+
+html[data-bili-helper-block-login-modal] .bili-mini-mask,
+html[data-bili-helper-block-login-modal] .bili-mini-login-wrapper,
+html[data-bili-helper-block-login-modal] [data-bili-helper-login-modal] {
   display: none !important;
 }
 
@@ -500,5 +517,235 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
     right: 10px;
     top: auto;
     bottom: 72px;
+  }
+}
+
+/* 自动空降进度条色块与提示条 */
+#xbs-preview-bar {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  z-index: 6;
+}
+
+.xbs-preview-segment {
+  height: 100%;
+  opacity: 0.85;
+  position: absolute;
+  top: 0;
+}
+
+.xbs-preview-segment.is-medium {
+  opacity: 0.55;
+}
+
+.xbs-preview-segment.is-poi {
+  border-radius: 2px;
+  margin-left: -2px;
+  opacity: 0.95;
+  width: 4px !important;
+}
+
+#xbs-skip-notice {
+  background: rgba(24, 25, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  bottom: 62px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  overflow: hidden;
+  position: absolute;
+  right: 18px;
+  z-index: 90;
+}
+
+#xbs-skip-notice[hidden] {
+  display: none !important;
+}
+
+.xbs-notice-body {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.xbs-notice-dot {
+  border-radius: 50%;
+  flex: 0 0 auto;
+  height: 9px;
+  width: 9px;
+}
+
+.xbs-notice-text {
+  white-space: nowrap;
+}
+
+.xbs-notice-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.xbs-notice-btn.is-primary {
+  background: #fb7299;
+}
+
+.xbs-notice-btn:hover {
+  filter: brightness(1.1);
+}
+
+.xbs-notice-close {
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.xbs-notice-progress {
+  animation: xbsNoticeCountdown 5s linear forwards;
+  background: #fb7299;
+  height: 2px;
+  width: 100%;
+}
+
+@keyframes xbsNoticeCountdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+/* 悬浮面板空降抽屉 */
+#bili-helper-root .bh-skip-list {
+  display: grid;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+#bili-helper-root .bh-skip-empty {
+  color: var(--bh-muted);
+  font-size: 11px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+#bili-helper-root .bh-skip-item {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.035);
+  border-radius: 8px;
+  display: flex;
+  gap: 7px;
+  padding: 5px 8px;
+}
+
+#bili-helper-root .bh-skip-dot {
+  border-radius: 50%;
+  flex: 0 0 auto;
+  height: 8px;
+  width: 8px;
+}
+
+#bili-helper-root .bh-skip-jump {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0;
+  text-align: left;
+}
+
+#bili-helper-root .bh-skip-jump strong {
+  font-size: 11px;
+}
+
+#bili-helper-root .bh-skip-jump small {
+  color: var(--bh-muted);
+  font-size: 10px;
+}
+
+#bili-helper-root .bh-skip-del {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--bh-muted);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+#bili-helper-root .bh-skip-mark-row {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+#bili-helper-root .bh-mini-btn {
+  appearance: none;
+  background: rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--bh-border);
+  border-radius: 7px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+#bili-helper-root .bh-mini-btn.is-primary {
+  background: var(--bh-accent);
+  border-color: var(--bh-accent);
+  color: #fff;
+}
+
+#bili-helper-root .bh-skip-mark-time {
+  color: var(--bh-muted);
+  font-size: 11px;
+  min-width: 36px;
+}
+
+#bili-helper-root .bh-skip-select,
+#bili-helper-root .bh-skip-input {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--bh-border);
+  border-radius: 7px;
+  color: inherit;
+  flex: 1;
+  font-size: 11px;
+  height: 28px;
+  min-width: 0;
+  outline: none;
+  padding: 0 7px;
+}
+
+@media (prefers-color-scheme: dark) {
+  #bili-helper-root .bh-skip-item,
+  #bili-helper-root .bh-mini-btn {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  #bili-helper-root .bh-skip-select,
+  #bili-helper-root .bh-skip-input {
+    background: rgba(255, 255, 255, 0.06);
   }
 }

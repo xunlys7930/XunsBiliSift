@@ -4,8 +4,13 @@ import {
   type HelperSettings,
   type PanelPosition
 } from "../../shared/settings.ts";
+import {
+  SKIP_CATEGORY_META,
+  type SkipCategory,
+  type SkipRuntimeState
+} from "../../shared/skipTypes.ts";
 import { ROOT_ID } from "../filters/domFilter.ts";
-import { formatRate } from "../player/videoController.ts";
+import { formatRate, formatTime } from "../player/videoController.ts";
 
 interface PanelDragState {
   pointerId: number;
@@ -65,6 +70,10 @@ function panelMarkup(): string {
           <span class="bh-action-icon">截</span>
           <span>视频截帧</span>
         </button>
+        <button class="bh-action bh-video-action" type="button" data-action="toggle-skip-panel" title="查看空降片段与本地打点">
+          <span class="bh-action-icon" data-role="skip-count">0</span>
+          <span>空降助手</span>
+        </button>
         <button class="bh-action" type="button" data-action="toggle-settings" title="打开广告与内容过滤设置">
           <span class="bh-action-icon">设</span>
           <span>过滤设置</span>
@@ -95,6 +104,10 @@ function panelMarkup(): string {
         <label class="bh-setting-row">
           <span><strong>活动推广横幅</strong><small>视频下方官方活动征集横幅</small></span>
           <input type="checkbox" data-setting="hideActivityBanners" />
+        </label>
+        <label class="bh-setting-row">
+          <span><strong>自动登录弹窗</strong><small>未登录自动弹窗与引导条</small></span>
+          <input type="checkbox" data-setting="hideAutoLoginModal" />
         </label>
         <label class="bh-setting-row">
           <span><strong>充电专属视频</strong><small>首页和推荐列表内容</small></span>
@@ -146,13 +159,73 @@ function panelMarkup(): string {
         <small class="bh-filter-help">留空或填 0 表示不限；不同类别规则任一命中即屏蔽。</small>
       </div>
     </section>
+    <section class="bh-settings bh-skip-drawer" data-role="skip-panel" aria-label="空降助手" hidden>
+      <div class="bh-settings-header">
+        <div>
+          <strong>自动空降助手</strong>
+          <small data-role="skip-summary">正在采样弹幕与简介…</small>
+        </div>
+        <button class="bh-settings-close" type="button" data-action="close-skip-panel" title="关闭面板">×</button>
+      </div>
+      <div class="bh-settings-list">
+        <label class="bh-setting-row">
+          <span><strong>启用自动空降</strong><small>进度条标出并跳过恰饭/片头片尾</small></span>
+          <input type="checkbox" data-setting="enableAutoSkip" />
+        </label>
+      </div>
+      <div class="bh-settings-subtitle">当前视频片段</div>
+      <div class="bh-skip-list" data-role="skip-segment-list"></div>
+      <div class="bh-settings-subtitle">本地打点标记</div>
+      <div class="bh-advanced-filter">
+        <div class="bh-skip-mark-row">
+          <button type="button" class="bh-mini-btn" data-skip-ui="mark-start">设起点</button>
+          <span class="bh-skip-mark-time" data-role="mark-start-label">00:00</span>
+          <button type="button" class="bh-mini-btn" data-skip-ui="mark-end">设终点</button>
+          <span class="bh-skip-mark-time" data-role="mark-end-label">00:00</span>
+        </div>
+        <div class="bh-skip-mark-row">
+          <select class="bh-skip-select" data-role="mark-category">
+            <option value="sponsor">恰饭广告</option>
+            <option value="selfpromo">无偿/自推</option>
+            <option value="intro">片头/开场</option>
+            <option value="outro">片尾/鸣谢</option>
+            <option value="poi_highlight">精彩空降点</option>
+          </select>
+          <button type="button" class="bh-mini-btn is-primary" data-skip-ui="save-mark">保存到本地</button>
+        </div>
+      </div>
+      <div class="bh-settings-subtitle">搬运视频 YouTube 匹配</div>
+      <div class="bh-advanced-filter">
+        <div class="bh-skip-mark-row">
+          <input type="text" class="bh-skip-input" data-role="yt-input" placeholder="填入 YouTube 链接或 11 位 ID" spellcheck="false" />
+          <button type="button" class="bh-mini-btn" data-skip-ui="bind-yt">匹配</button>
+        </div>
+        <small class="bh-filter-help" data-role="yt-status">简介含 YouTube 链接时会自动查询 SponsorBlock</small>
+      </div>
+    </section>
     <div class="bh-toast" role="status" aria-live="polite"></div>
   `;
 }
 
+export interface SkipPanelHandlers {
+  getState: () => SkipRuntimeState;
+  getCurrentTime: () => number;
+  seekTo: (sec: number) => void;
+  addLocalSegment: (params: {
+    start: number;
+    end: number;
+    category: SkipCategory;
+  }) => Promise<void>;
+  removeLocalSegment: (id: string) => Promise<void>;
+  bindYouTubeId: (raw: string) => Promise<string>;
+}
+
 export class FloatingPanel {
   public settingsPanelOpen = false;
+  public skipPanelOpen = false;
   public panelPosition: PanelPosition | null = null;
+  private markStartSec = 0;
+  private markEndSec = 0;
   private dragState: PanelDragState | null = null;
   private suppressToggle = false;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -168,6 +241,7 @@ export class FloatingPanel {
   private readonly onAction: (action: string) => Promise<unknown>;
   private readonly onSaveSettings: (values: Partial<HelperSettings>) => Promise<void>;
   private readonly onSavePosition: (position: PanelPosition) => Promise<void>;
+  private readonly skipHandlers: SkipPanelHandlers;
 
   constructor(options: {
     getSettings: () => HelperSettings;
@@ -177,6 +251,7 @@ export class FloatingPanel {
     onAction: (action: string) => Promise<unknown>;
     onSaveSettings: (values: Partial<HelperSettings>) => Promise<void>;
     onSavePosition: (position: PanelPosition) => Promise<void>;
+    skipHandlers: SkipPanelHandlers;
   }) {
     this.getSettings = options.getSettings;
     this.shouldShow = options.shouldShow;
@@ -185,6 +260,7 @@ export class FloatingPanel {
     this.onAction = options.onAction;
     this.onSaveSettings = options.onSaveSettings;
     this.onSavePosition = options.onSavePosition;
+    this.skipHandlers = options.skipHandlers;
   }
 
   public ensure(): HTMLElement {
@@ -232,12 +308,19 @@ export class FloatingPanel {
     if (rateNode) rateNode.textContent = `${formatRate(rate)}×`;
 
     const settingsButton = root.querySelector('[data-action="toggle-settings"]');
+    const skipButton = root.querySelector('[data-action="toggle-skip-panel"]');
     settingsButton?.classList.toggle("is-active", this.settingsPanelOpen);
+    skipButton?.classList.toggle("is-active", this.skipPanelOpen && !compactMode);
 
     const settingsPanel = root.querySelector<HTMLElement>(
       '[data-role="settings-panel"]'
     );
     if (settingsPanel) settingsPanel.hidden = !this.settingsPanelOpen;
+
+    const skipPanel = root.querySelector<HTMLElement>('[data-role="skip-panel"]');
+    if (skipPanel) skipPanel.hidden = !this.skipPanelOpen || compactMode;
+
+    this.renderSkipInfo(root);
 
     for (const control of root.querySelectorAll("[data-setting]")) {
       const settingKey = (control as HTMLElement).dataset
@@ -298,23 +381,91 @@ export class FloatingPanel {
     this.toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1800);
   }
 
+  private renderSkipInfo(root: HTMLElement): void {
+    const state = this.skipHandlers.getState();
+    const countNode = root.querySelector('[data-role="skip-count"]');
+    if (countNode) countNode.textContent = String(state.segments.length);
+
+    const summary = root.querySelector('[data-role="skip-summary"]');
+    if (summary) {
+      summary.textContent = `识别 ${state.segments.length} 个片段 · 已采样 ${state.danmakuCount} 条弹幕`;
+    }
+
+    const ytStatus = root.querySelector('[data-role="yt-status"]');
+    if (ytStatus) {
+      ytStatus.textContent = state.youtubeId
+        ? `当前已匹配 YouTube ID：${state.youtubeId}`
+        : "简介含 YouTube 链接时会自动查询 SponsorBlock";
+    }
+
+    const listEl = root.querySelector<HTMLElement>(
+      '[data-role="skip-segment-list"]'
+    );
+    if (listEl) {
+      if (state.segments.length === 0) {
+        listEl.innerHTML = `<div class="bh-skip-empty">暂无识别到空降片段</div>`;
+      } else {
+        const sourceLabels: Record<string, string> = {
+          local: "本地",
+          upstream_sb: "上游SB",
+          comment_desc: "简介/评论",
+          hybrid: "弹幕+评论",
+          danmaku: "弹幕聚类"
+        };
+        listEl.innerHTML = state.segments
+          .map((seg) => {
+            const meta = SKIP_CATEGORY_META[seg.category];
+            const range =
+              seg.actionType === "poi"
+                ? formatTime(seg.start)
+                : `${formatTime(seg.start)}-${formatTime(seg.end)}`;
+            const src = sourceLabels[seg.source] || seg.source;
+            const deleteBtn =
+              seg.source === "local"
+                ? `<button type="button" class="bh-skip-del" data-skip-del="${seg.id}" title="删除本地标记">×</button>`
+                : "";
+            return `
+              <div class="bh-skip-item">
+                <span class="bh-skip-dot" style="background:${meta.color}"></span>
+                <button type="button" class="bh-skip-jump" data-skip-jump="${seg.start}" title="点击跳转到此处">
+                  <strong>${meta.label}</strong>
+                  <small>${range} · ${src}</small>
+                </button>
+                ${deleteBtn}
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    const startLabel = root.querySelector('[data-role="mark-start-label"]');
+    const endLabel = root.querySelector('[data-role="mark-end-label"]');
+    if (startLabel) startLabel.textContent = formatTime(this.markStartSec);
+    if (endLabel) endLabel.textContent = formatTime(this.markEndSec);
+  }
+
   private updateSettingsPanelSide(
     root: HTMLElement | null = document.getElementById(ROOT_ID)
   ): void {
     if (!root || root.hidden) return;
     const rootRect = root.getBoundingClientRect();
-    const panel = root.querySelector<HTMLElement>('[data-role="settings-panel"]');
-    const panelWidth = panel?.offsetWidth || 306;
+    const openPanel = [
+      root.querySelector<HTMLElement>('[data-role="settings-panel"]'),
+      root.querySelector<HTMLElement>('[data-role="skip-panel"]')
+    ].find((el) => el && !el.hidden);
+
+    const panelWidth = openPanel?.offsetWidth || 306;
     root.classList.toggle("bh-settings-open-right", rootRect.left < panelWidth + 18);
 
-    if (!panel || panel.hidden) return;
+    if (!openPanel) return;
     const inset = 8;
     const panelTop = clamp(
       rootRect.top,
       inset,
-      Math.max(inset, window.innerHeight - panel.offsetHeight - inset)
+      Math.max(inset, window.innerHeight - openPanel.offsetHeight - inset)
     );
-    panel.style.top = `${Math.round(panelTop - rootRect.top)}px`;
+    openPanel.style.top = `${Math.round(panelTop - rootRect.top)}px`;
   }
 
   private saveCurrentPosition(root: HTMLElement): void {
@@ -335,10 +486,64 @@ export class FloatingPanel {
 
   private bindEvents(root: HTMLElement): void {
     root.addEventListener("click", (event) => {
-      const button =
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>("[data-action]")
-          : null;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      const jumpBtn = target.closest<HTMLElement>("[data-skip-jump]");
+      if (jumpBtn?.dataset.skipJump) {
+        this.skipHandlers.seekTo(Number(jumpBtn.dataset.skipJump) || 0);
+        return;
+      }
+
+      const delBtn = target.closest<HTMLElement>("[data-skip-del]");
+      if (delBtn?.dataset.skipDel) {
+        void this.skipHandlers.removeLocalSegment(delBtn.dataset.skipDel).then(() => {
+          this.showToast("已删除本地标记");
+        });
+        return;
+      }
+
+      const skipUiBtn = target.closest<HTMLElement>("[data-skip-ui]");
+      if (skipUiBtn?.dataset.skipUi) {
+        const uiAction = skipUiBtn.dataset.skipUi;
+        if (uiAction === "mark-start") {
+          this.markStartSec = this.skipHandlers.getCurrentTime();
+          this.render();
+        } else if (uiAction === "mark-end") {
+          this.markEndSec = this.skipHandlers.getCurrentTime();
+          this.render();
+        } else if (uiAction === "save-mark") {
+          const categorySelect = root.querySelector<HTMLSelectElement>(
+            '[data-role="mark-category"]'
+          );
+          const category = (categorySelect?.value || "sponsor") as SkipCategory;
+          void this.skipHandlers
+            .addLocalSegment({
+              start: this.markStartSec,
+              end: this.markEndSec,
+              category
+            })
+            .then(() => this.showToast("已保存本地空降标记"))
+            .catch((err) =>
+              this.showToast(err instanceof Error ? err.message : "保存失败")
+            );
+        } else if (uiAction === "bind-yt") {
+          const input = root.querySelector<HTMLInputElement>(
+            '[data-role="yt-input"]'
+          );
+          void this.skipHandlers
+            .bindYouTubeId(input?.value || "")
+            .then((ytId) => {
+              this.showToast(`已匹配 ${ytId} 并查询上游库`);
+            })
+            .catch((err) =>
+              this.showToast(err instanceof Error ? err.message : "匹配失败")
+            );
+        }
+        return;
+      }
+
+      const button = target.closest<HTMLElement>("[data-action]");
       if (!button?.dataset.action) return;
       if (button.dataset.action === "toggle-panel" && this.suppressToggle) {
         event.preventDefault();

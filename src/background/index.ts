@@ -1,5 +1,119 @@
 import { DEFAULT_SETTINGS, type HelperSettings } from "../shared/settings.ts";
+import {
+  SKIP_CATEGORY_META,
+  type SkipCategory,
+  type SkipSegment
+} from "../shared/skipTypes.ts";
 import { syncStorageGet, syncStorageSet } from "../shared/storage.ts";
+
+interface UpstreamCacheEntry {
+  expiresAt: number;
+  segments: SkipSegment[];
+}
+
+const upstreamCache = new Map<string, UpstreamCacheEntry>();
+const VALID_CATEGORIES = new Set<SkipCategory>([
+  "sponsor",
+  "selfpromo",
+  "intro",
+  "outro",
+  "poi_highlight"
+]);
+
+async function sha256HexPrefix(text: string, length = 4): Promise<string> {
+  const encoded = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", encoded);
+  const bytes = new Uint8Array(digest);
+  let hex = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+    if (hex.length >= length) break;
+  }
+  return hex.slice(0, length);
+}
+
+async function fetchUpstreamSponsorBlock(
+  youtubeId: string
+): Promise<SkipSegment[]> {
+  const cached = upstreamCache.get(youtubeId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.segments;
+  }
+
+  const hashPrefix = await sha256HexPrefix(youtubeId, 4);
+  const categories = encodeURIComponent(
+    JSON.stringify(["sponsor", "selfpromo", "intro", "outro", "poi_highlight"])
+  );
+  const actionTypes = encodeURIComponent(JSON.stringify(["skip", "poi"]));
+  const apiUrl = `https://sponsor.ajay.app/api/skipSegments/${hashPrefix}?service=YouTube&categories=${categories}&actionTypes=${actionTypes}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const response = await fetch(apiUrl, { signal: controller.signal });
+    if (response.status === 404) {
+      upstreamCache.set(youtubeId, {
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        segments: []
+      });
+      return [];
+    }
+    if (!response.ok) {
+      throw new Error(`SponsorBlock HTTP ${response.status}`);
+    }
+
+    const payload = (await response.json()) as {
+      videoID?: string;
+      segments?: {
+        UUID?: string;
+        category?: string;
+        segment?: [number, number];
+        votes?: number;
+        actionType?: string;
+      }[];
+    }[];
+
+    const matched = Array.isArray(payload)
+      ? payload.find((entry) => entry.videoID === youtubeId)
+      : undefined;
+
+    const segments: SkipSegment[] = [];
+    for (const seg of matched?.segments || []) {
+      const cat = seg.category as SkipCategory;
+      if (!VALID_CATEGORIES.has(cat)) continue;
+      if (typeof seg.votes === "number" && seg.votes < 0) continue;
+      if (!Array.isArray(seg.segment) || seg.segment.length < 2) continue;
+
+      const start = Number(seg.segment[0]);
+      const end = Number(seg.segment[1]);
+      if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+
+      const isPoi = seg.actionType === "poi" || cat === "poi_highlight";
+      if (!isPoi && end <= start) continue;
+
+      segments.push({
+        id: `sb_${seg.UUID || `${Math.round(start)}_${Math.round(end)}`}`,
+        start,
+        end: isPoi ? start : end,
+        category: cat,
+        actionType: isPoi ? "poi" : "skip",
+        confidence: "high",
+        score: 0.96,
+        source: "upstream_sb",
+        label: `${SKIP_CATEGORY_META[cat].label} (SponsorBlock)`
+      });
+    }
+
+    upstreamCache.set(youtubeId, {
+      expiresAt: Date.now() + 30 * 60 * 1000,
+      segments
+    });
+    return segments;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 chrome.runtime.onInstalled.addListener(() => {
   void syncStorageGet(DEFAULT_SETTINGS).then((current) => {
@@ -23,5 +137,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     sendResponse({ ok: true });
     return false;
   }
+
+  if (message?.type === "FETCH_UPSTREAM_SB" && typeof message.youtubeId === "string") {
+    void fetchUpstreamSponsorBlock(message.youtubeId)
+      .then((segments) => sendResponse({ ok: true, segments }))
+      .catch((error) =>
+        sendResponse({
+          ok: false,
+          error: error instanceof Error ? error.message : "查询失败",
+          segments: []
+        })
+      );
+    return true;
+  }
+
   return false;
 });

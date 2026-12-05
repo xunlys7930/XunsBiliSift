@@ -4,18 +4,32 @@ import {
   type HelperSettings,
   type PageState
 } from "../shared/settings.ts";
-import { syncStorageGet, syncStorageSet } from "../shared/storage.ts";
+import type { SkipSegment } from "../shared/skipTypes.ts";
+import {
+  localStorageGet,
+  localStorageSet,
+  syncStorageGet,
+  syncStorageSet
+} from "../shared/storage.ts";
 
 const SETTING_IDS: (keyof HelperSettings)[] = [
   "enabled",
   "showFloatingPanel",
   "rememberPlaybackRate",
   "playbackRate",
+  "enableAutoSkip",
+  "skipSponsorMode",
+  "skipSelfPromoMode",
+  "skipIntroMode",
+  "skipOutroMode",
+  "showPoiHighlight",
+  "enableUpstreamSB",
   "hideChargeVideos",
   "hideHomeAds",
   "hidePromotedVideos",
   "hideSidebarAds",
   "hideActivityBanners",
+  "hideAutoLoginModal",
   ...CONTENT_TYPE_DEFINITIONS.map((def) => def.settingKey),
   "titleKeywords",
   "titleKeywordLogic",
@@ -280,6 +294,86 @@ window.addEventListener("pagehide", () => {
   chrome.storage.sync.set(pendingValues);
 });
 
+function formatSavedDuration(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  if (s < 60) return `已节省 ${s} 秒`;
+  const mins = Math.floor(s / 60);
+  const rest = s % 60;
+  return `已节省 ${mins} 分 ${rest} 秒`;
+}
+
+async function refreshSavedTime(): Promise<void> {
+  const node = document.getElementById("saved-time-text");
+  if (!node) return;
+  const stored = await localStorageGet({ savedSecondsTotal: 0 });
+  node.textContent = formatSavedDuration(stored.savedSecondsTotal || 0);
+}
+
+async function exportLocalSkipData(): Promise<void> {
+  const stored = await localStorageGet({
+    localSkipSegments: {},
+    youtubeBindings: {}
+  });
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    localSkipSegments: stored.localSkipSegments || {},
+    youtubeBindings: stored.youtubeBindings || {}
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `xuns-bilisift-skip-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  showToast("已导出本地标记 JSON");
+}
+
+async function importLocalSkipData(file: File): Promise<void> {
+  const text = await file.text();
+  const parsed = JSON.parse(text) as {
+    localSkipSegments?: Record<string, SkipSegment[]>;
+    youtubeBindings?: Record<string, string>;
+  };
+  const current = await localStorageGet({
+    localSkipSegments: {},
+    youtubeBindings: {}
+  });
+
+  const mergedSegments: Record<string, SkipSegment[]> = {
+    ...(current.localSkipSegments || {})
+  };
+  if (parsed.localSkipSegments && typeof parsed.localSkipSegments === "object") {
+    for (const [key, list] of Object.entries(parsed.localSkipSegments)) {
+      if (!Array.isArray(list)) continue;
+      const existing = mergedSegments[key] || [];
+      const existingIds = new Set(existing.map((item) => item.id));
+      mergedSegments[key] = [
+        ...existing,
+        ...list.filter((item) => item && !existingIds.has(item.id))
+      ];
+    }
+  }
+
+  const mergedBindings: Record<string, string> = {
+    ...(current.youtubeBindings || {}),
+    ...(parsed.youtubeBindings && typeof parsed.youtubeBindings === "object"
+      ? parsed.youtubeBindings
+      : {})
+  };
+
+  await localStorageSet({
+    localSkipSegments: mergedSegments,
+    youtubeBindings: mergedBindings
+  });
+  showToast("已合并导入本地标记");
+}
+
 void (async function init() {
   renderContentTypeChips();
   settings = await syncStorageGet(DEFAULT_SETTINGS);
@@ -296,6 +390,26 @@ void (async function init() {
     button.addEventListener("click", handleQuickAction);
   }
 
+  document
+    .getElementById("export-skip-btn")
+    ?.addEventListener("click", () => void exportLocalSkipData());
+
+  const fileInput = document.getElementById(
+    "import-skip-file"
+  ) as HTMLInputElement | null;
+  document
+    .getElementById("import-skip-btn")
+    ?.addEventListener("click", () => fileInput?.click());
+  fileInput?.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    void importLocalSkipData(file)
+      .catch(() => showToast("JSON 格式无效，导入失败"))
+      .finally(() => {
+        fileInput.value = "";
+      });
+  });
+
   renderSettings();
-  await refreshPageState();
+  await Promise.all([refreshPageState(), refreshSavedTime()]);
 })();

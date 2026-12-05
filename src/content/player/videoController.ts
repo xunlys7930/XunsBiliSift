@@ -87,6 +87,8 @@ export class VideoController {
   private lastVideoKey = "";
   private protectRateUntil = 0;
   private applyingRate = false;
+  private lastPlayingAt = 0;
+  private lastUserPauseIntentAt = 0;
   private persistRateTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly getSettings: () => HelperSettings;
@@ -127,7 +129,33 @@ export class VideoController {
 
       video.addEventListener("loadedmetadata", reapplyOnMediaReady);
       video.addEventListener("canplay", reapplyOnMediaReady);
-      video.addEventListener("playing", reapplyOnMediaReady);
+      video.addEventListener("playing", () => {
+        this.lastPlayingAt = Date.now();
+        reapplyOnMediaReady();
+      });
+      video.addEventListener("timeupdate", () => {
+        if (!video.paused) {
+          this.lastPlayingAt = Date.now();
+        }
+      });
+
+      const playerArea = video.closest(".bpx-player-container, .bilibili-player-area");
+      playerArea?.addEventListener(
+        "pointerdown",
+        () => {
+          this.lastUserPauseIntentAt = Date.now();
+        },
+        true
+      );
+      document.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.code === "Space") {
+            this.lastUserPauseIntentAt = Date.now();
+          }
+        },
+        true
+      );
 
       video.addEventListener("ratechange", () => {
         const settings = this.getSettings();
@@ -162,6 +190,18 @@ export class VideoController {
     }
 
     this.applyRateToVideo(video);
+  }
+
+  public resumeIfPausedByPopup(): void {
+    const video = this.currentVideo;
+    if (!video || !video.paused || video.ended) return;
+
+    const now = Date.now();
+    const recentlyPlaying = now - this.lastPlayingAt < 2500;
+    const recentlyPausedByUser = now - this.lastUserPauseIntentAt < 1200;
+    if (recentlyPlaying && !recentlyPausedByUser) {
+      void video.play().catch(() => {});
+    }
   }
 
   public applyRateToVideo(video: HTMLVideoElement): void {

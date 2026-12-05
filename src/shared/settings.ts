@@ -1,3 +1,5 @@
+import type { SkipBehavior, SkipSegment } from "./skipTypes.ts";
+
 export type KeywordLogic = "or" | "and";
 
 export type ContentTypeKey =
@@ -85,6 +87,7 @@ export interface HelperSettings {
   hidePromotedVideos: boolean;
   hideSidebarAds: boolean;
   hideActivityBanners: boolean;
+  hideAutoLoginModal: boolean;
   hideLiveContent: boolean;
   hideBangumiContent: boolean;
   hideMovieContent: boolean;
@@ -105,6 +108,14 @@ export interface HelperSettings {
   minVideoDuration: number;
   maxVideoDuration: number;
   panelCollapsed: boolean;
+  enableAutoSkip: boolean;
+  skipSponsorMode: SkipBehavior;
+  skipSelfPromoMode: SkipBehavior;
+  skipIntroMode: SkipBehavior;
+  skipOutroMode: SkipBehavior;
+  showPoiHighlight: boolean;
+  enableUpstreamSB: boolean;
+  showSkipNotice: boolean;
 }
 
 export const DEFAULT_SETTINGS: HelperSettings = {
@@ -117,6 +128,7 @@ export const DEFAULT_SETTINGS: HelperSettings = {
   hidePromotedVideos: true,
   hideSidebarAds: true,
   hideActivityBanners: true,
+  hideAutoLoginModal: true,
   hideLiveContent: false,
   hideBangumiContent: false,
   hideMovieContent: false,
@@ -136,7 +148,15 @@ export const DEFAULT_SETTINGS: HelperSettings = {
   blockedUploaders: "",
   minVideoDuration: 0,
   maxVideoDuration: 0,
-  panelCollapsed: false
+  panelCollapsed: false,
+  enableAutoSkip: true,
+  skipSponsorMode: "auto",
+  skipSelfPromoMode: "manual",
+  skipIntroMode: "manual",
+  skipOutroMode: "manual",
+  showPoiHighlight: true,
+  enableUpstreamSB: true,
+  showSkipNotice: true
 };
 
 export const RATE_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
@@ -148,12 +168,16 @@ export interface PanelPosition {
 
 export interface LocalStorageSchema {
   panelPosition: PanelPosition | null;
-  localSkipSegments: Record<string, unknown[]>;
+  localSkipSegments: Record<string, SkipSegment[]>;
+  youtubeBindings: Record<string, string>;
+  savedSecondsTotal: number;
 }
 
 export const DEFAULT_LOCAL_STORAGE: LocalStorageSchema = {
   panelPosition: null,
-  localSkipSegments: {}
+  localSkipSegments: {},
+  youtubeBindings: {},
+  savedSecondsTotal: 0
 };
 
 export interface PageState {
