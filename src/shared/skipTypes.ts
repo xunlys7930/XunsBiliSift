@@ -69,6 +69,13 @@ export interface VideoContextMeta {
   duration: number;
 }
 
+export type UpstreamQueryStatus =
+  | "idle"
+  | "loading"
+  | "found"
+  | "empty"
+  | "error";
+
 export interface SkipRuntimeState {
   videoKey: string;
   bvid: string;
@@ -76,4 +83,7 @@ export interface SkipRuntimeState {
   segments: SkipSegment[];
   danmakuCount: number;
   youtubeId: string;
+  upstreamStatus: UpstreamQueryStatus;
+  upstreamSegmentCount: number;
+  upstreamError: string;
 }

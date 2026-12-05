@@ -13,6 +13,7 @@ import type {
   SkipCategory,
   SkipRuntimeState,
   SkipSegment,
+  UpstreamQueryStatus,
   VideoCommentItem,
   VideoContextMeta,
   VideoViewPoint
@@ -47,6 +48,8 @@ export class SkipController {
   private resolvedSegments: SkipSegment[] = [];
   private youtubeId = "";
   private upstreamFetchedForId = "";
+  private upstreamStatus: UpstreamQueryStatus = "idle";
+  private upstreamError = "";
   private fallbackDanmakuFetchedCid = "";
 
   private skippedIds = new Set<string>();
@@ -130,7 +133,10 @@ export class SkipController {
       cid: this.meta.cid,
       segments: this.getVisibleSegments(),
       danmakuCount: this.allDanmakus.length,
-      youtubeId: this.youtubeId
+      youtubeId: this.youtubeId,
+      upstreamStatus: this.upstreamStatus,
+      upstreamSegmentCount: this.upstreamSegments.length,
+      upstreamError: this.upstreamError
     };
   }
 
@@ -272,7 +278,12 @@ export class SkipController {
     this.recomputeSegments();
   }
 
-  public async bindYouTubeId(rawInput: string): Promise<string> {
+  public async bindYouTubeId(rawInput: string): Promise<{
+    youtubeId: string;
+    status: UpstreamQueryStatus;
+    segmentCount: number;
+    error: string;
+  }> {
     const bvid = this.meta.bvid || this.extractBvidFromUrl();
     if (!bvid) throw new Error("暂未获取到当前视频 BV 号");
 
@@ -289,9 +300,17 @@ export class SkipController {
     await localStorageSet({ youtubeBindings: bindings });
 
     this.youtubeId = ytId;
+    this.upstreamSegments = [];
     this.upstreamFetchedForId = "";
-    await this.fetchUpstreamIfNeeded();
-    return ytId;
+    this.upstreamStatus = "idle";
+    this.upstreamError = "";
+    await this.fetchUpstreamIfNeeded(true);
+    return {
+      youtubeId: ytId,
+      status: this.upstreamStatus,
+      segmentCount: this.upstreamSegments.length,
+      error: this.upstreamError
+    };
   }
 
   private getStorageKey(): string {
@@ -328,6 +347,8 @@ export class SkipController {
     this.resolvedSegments = [];
     this.youtubeId = "";
     this.upstreamFetchedForId = "";
+    this.upstreamStatus = "idle";
+    this.upstreamError = "";
     this.skippedIds.clear();
     this.dismissedManualIds.clear();
     this.undoBypassId = "";
@@ -375,32 +396,60 @@ export class SkipController {
     this.scheduleFallbackDanmakuCheck();
   }
 
-  private async fetchUpstreamIfNeeded(): Promise<void> {
+  private async fetchUpstreamIfNeeded(forceRetry = false): Promise<void> {
     const settings = this.getSettings();
     if (
       !settings.enabled ||
       !settings.enableAutoSkip ||
       !settings.enableUpstreamSB ||
-      !this.youtubeId ||
-      this.upstreamFetchedForId === this.youtubeId
+      !this.youtubeId
+    ) {
+      this.upstreamStatus = "idle";
+      this.upstreamError = "";
+      return;
+    }
+
+    if (
+      !forceRetry &&
+      this.upstreamFetchedForId === this.youtubeId &&
+      this.upstreamStatus !== "error"
     ) {
       return;
     }
 
-    this.upstreamFetchedForId = this.youtubeId;
+    this.upstreamStatus = "loading";
+    this.upstreamError = "";
+    this.onStateChange();
+
     try {
       const response = (await chrome.runtime.sendMessage({
         type: "FETCH_UPSTREAM_SB",
         youtubeId: this.youtubeId
-      })) as { ok?: boolean; segments?: SkipSegment[] } | undefined;
+      })) as
+        | { ok?: boolean; error?: string; segments?: SkipSegment[] }
+        | undefined;
 
       if (response?.ok && Array.isArray(response.segments)) {
         this.upstreamSegments = response.segments;
-        this.recomputeSegments();
+        this.upstreamFetchedForId = this.youtubeId;
+        this.upstreamStatus =
+          response.segments.length > 0 ? "found" : "empty";
+        this.upstreamError = "";
+      } else {
+        this.upstreamSegments = [];
+        this.upstreamFetchedForId = "";
+        this.upstreamStatus = "error";
+        this.upstreamError = response?.error || "上游服务暂不可用";
       }
-    } catch {
-      // 忽略后台通信异常
+    } catch (error) {
+      this.upstreamSegments = [];
+      this.upstreamFetchedForId = "";
+      this.upstreamStatus = "error";
+      this.upstreamError =
+        error instanceof Error ? error.message : "上游服务暂不可用";
     }
+
+    this.recomputeSegments();
   }
 
   private scheduleFallbackDanmakuCheck(): void {

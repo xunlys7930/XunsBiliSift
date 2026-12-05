@@ -1,20 +1,20 @@
+import { isHomePathname, isVideoPathname } from "../../shared/routeRules.ts";
 import { RATE_OPTIONS, type HelperSettings } from "../../shared/settings.ts";
 
 export function isVideoRoute(): boolean {
-  const path = location.pathname;
-  return (
-    path.startsWith("/video/") ||
-    path.startsWith("/bangumi/play/") ||
-    path.startsWith("/list/") ||
-    path.startsWith("/festival/")
-  );
+  return isVideoPathname(location.pathname);
 }
 
 export function isHomeRoute(): boolean {
-  return (
-    location.hostname === "www.bilibili.com" &&
-    (location.pathname === "/" || location.pathname === "/index.html")
-  );
+  if (isHomePathname(location.pathname, location.hostname)) return true;
+  if (location.hostname === "www.bilibili.com" && !isVideoRoute()) {
+    return Boolean(
+      document.querySelector(
+        ".recommended-container_floor-aside .container, .feed2 .container"
+      )
+    );
+  }
+  return false;
 }
 
 export function isSearchRoute(): boolean {

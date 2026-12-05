@@ -7,7 +7,8 @@ import {
 import {
   SKIP_CATEGORY_META,
   type SkipCategory,
-  type SkipRuntimeState
+  type SkipRuntimeState,
+  type UpstreamQueryStatus
 } from "../../shared/skipTypes.ts";
 import { ROOT_ID } from "../filters/domFilter.ts";
 import { formatRate, formatTime } from "../player/videoController.ts";
@@ -217,7 +218,12 @@ export interface SkipPanelHandlers {
     category: SkipCategory;
   }) => Promise<void>;
   removeLocalSegment: (id: string) => Promise<void>;
-  bindYouTubeId: (raw: string) => Promise<string>;
+  bindYouTubeId: (raw: string) => Promise<{
+    youtubeId: string;
+    status: UpstreamQueryStatus;
+    segmentCount: number;
+    error: string;
+  }>;
 }
 
 export class FloatingPanel {
@@ -391,11 +397,26 @@ export class FloatingPanel {
       summary.textContent = `识别 ${state.segments.length} 个片段 · 已采样 ${state.danmakuCount} 条弹幕`;
     }
 
-    const ytStatus = root.querySelector('[data-role="yt-status"]');
+    const ytStatus = root.querySelector<HTMLElement>('[data-role="yt-status"]');
+    const ytBtn = root.querySelector<HTMLButtonElement>('[data-skip-ui="bind-yt"]');
     if (ytStatus) {
-      ytStatus.textContent = state.youtubeId
-        ? `当前已匹配 YouTube ID：${state.youtubeId}`
-        : "简介含 YouTube 链接时会自动查询 SponsorBlock";
+      ytStatus.classList.toggle("is-error", state.upstreamStatus === "error");
+      if (state.upstreamStatus === "loading") {
+        ytStatus.textContent = `已绑定 ${state.youtubeId} · 正在查询上游 SponsorBlock…`;
+      } else if (state.upstreamStatus === "found") {
+        ytStatus.textContent = `已绑定 ${state.youtubeId} · 已找到 ${state.upstreamSegmentCount} 个上游片段`;
+      } else if (state.upstreamStatus === "empty") {
+        ytStatus.textContent = `已绑定 ${state.youtubeId} · 上游库暂无该视频片段`;
+      } else if (state.upstreamStatus === "error") {
+        ytStatus.textContent = `已绑定 ${state.youtubeId} · 上游查询失败（${state.upstreamError}），请重试`;
+      } else if (state.youtubeId) {
+        ytStatus.textContent = `已绑定 ${state.youtubeId}（未开启上游查询）`;
+      } else {
+        ytStatus.textContent = "简介含 YouTube 链接时会自动查询 SponsorBlock";
+      }
+    }
+    if (ytBtn) {
+      ytBtn.textContent = state.upstreamStatus === "error" ? "重试" : "匹配";
     }
 
     const listEl = root.querySelector<HTMLElement>(
@@ -531,10 +552,24 @@ export class FloatingPanel {
           const input = root.querySelector<HTMLInputElement>(
             '[data-role="yt-input"]'
           );
+          const rawValue =
+            input?.value.trim() || this.skipHandlers.getState().youtubeId;
           void this.skipHandlers
-            .bindYouTubeId(input?.value || "")
-            .then((ytId) => {
-              this.showToast(`已匹配 ${ytId} 并查询上游库`);
+            .bindYouTubeId(rawValue)
+            .then((res) => {
+              if (res.status === "found") {
+                this.showToast(
+                  `已匹配 ${res.youtubeId}，找到 ${res.segmentCount} 个片段`
+                );
+              } else if (res.status === "empty") {
+                this.showToast(`已匹配 ${res.youtubeId}，上游库暂无片段`);
+              } else if (res.status === "error") {
+                this.showToast(
+                  `已绑定 ${res.youtubeId}，上游查询失败：${res.error}`
+                );
+              } else {
+                this.showToast(`已绑定 ${res.youtubeId}`);
+              }
             })
             .catch((err) =>
               this.showToast(err instanceof Error ? err.message : "匹配失败")

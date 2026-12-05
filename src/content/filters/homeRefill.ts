@@ -31,6 +31,7 @@ export class HomeRefillGuardian {
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private retryCount = 0;
   private lastUnlockAt = 0;
+  private lastWheelWakeAt = 0;
   private lastVisibleRealCount = 0;
   private lastScrollY = 0;
 
@@ -47,6 +48,7 @@ export class HomeRefillGuardian {
     }
     this.retryCount = 0;
     this.lastUnlockAt = 0;
+    this.lastWheelWakeAt = 0;
     this.lastVisibleRealCount = 0;
     this.lastScrollY = window.scrollY;
   }
@@ -60,8 +62,17 @@ export class HomeRefillGuardian {
     this.scheduleCheck(650);
   }
 
-  public onUserWheel(): void {
+  public onUserWheel(event?: WheelEvent): void {
+    if (!this.shouldRun()) return;
     this.retryCount = 0;
+
+    if (!event || event.deltaY > 0) {
+      const now = Date.now();
+      if (now - this.lastWheelWakeAt >= 400) {
+        this.lastWheelWakeAt = now;
+        this.scheduleCheck(180);
+      }
+    }
   }
 
   public scheduleCheck(delayMs = 650): void {
@@ -127,8 +138,12 @@ export class HomeRefillGuardian {
     this.lastVisibleRealCount = visibleRealCount;
 
     const now = Date.now();
+    if (hiddenByHelperCount === 0) {
+      this.retryCount = 0;
+      return;
+    }
+
     if (
-      hiddenByHelperCount === 0 ||
       (!anchorInViewport && unlockTargets.length < 2) ||
       this.retryCount >= 4 ||
       now - this.lastUnlockAt < 1100
@@ -139,21 +154,21 @@ export class HomeRefillGuardian {
     this.lastUnlockAt = now;
     this.retryCount += 1;
 
-    const previousDisplays = unlockTargets.map((node) => ({
+    const previousTransforms = unlockTargets.map((node) => ({
       node,
-      display: node.style.display
+      transform: node.style.transform
     }));
 
-    for (const { node } of previousDisplays) {
-      node.style.display = "none";
+    for (const { node } of previousTransforms) {
+      node.style.transform = "translateY(200vh)";
     }
 
     if (this.restoreTimer) clearTimeout(this.restoreTimer);
     this.restoreTimer = setTimeout(() => {
       this.restoreTimer = null;
-      for (const { node, display } of previousDisplays) {
+      for (const { node, transform } of previousTransforms) {
         if (node.isConnected) {
-          node.style.display = display;
+          node.style.transform = transform;
         }
       }
 

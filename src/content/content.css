@@ -444,6 +444,11 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
   line-height: 1.45;
 }
 
+#bili-helper-root .bh-filter-help.is-error {
+  color: #e5484d;
+  font-weight: 600;
+}
+
 #bili-helper-root .bh-settings::-webkit-scrollbar {
   width: 5px;
 }

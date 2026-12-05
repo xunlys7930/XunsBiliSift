@@ -24,6 +24,7 @@ export class AutoLoginBlocker {
   private allowUntil = 0;
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private initialized = false;
+  private isSelfClosing = false;
 
   private readonly shouldBlock: () => boolean;
   private readonly onAutoModalDismissed: () => void;
@@ -44,12 +45,14 @@ export class AutoLoginBlocker {
     this.initialized = true;
 
     const handleUserPointerOrClick = (event: Event) => {
-      if (!this.shouldBlock()) return;
+      if (this.isSelfClosing || !this.shouldBlock()) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       if (target.closest(`#${this.rootElementId}`)) return;
 
-      if (target.closest(".bili-mini-login-wrapper, .bili-mini-mask")) {
+      const modalRoot = target.closest(".bili-mini-login-wrapper, .bili-mini-mask");
+      if (modalRoot) {
+        if (target.closest(MODAL_CLOSE_SELECTOR)) return;
         this.grantUserLoginWindow(15000);
         return;
       }
@@ -108,7 +111,12 @@ export class AutoLoginBlocker {
       modal.setAttribute("data-bili-helper-login-modal", "");
       const closeBtn = modal.querySelector<HTMLElement>(MODAL_CLOSE_SELECTOR);
       if (closeBtn) {
-        closeBtn.click();
+        this.isSelfClosing = true;
+        try {
+          closeBtn.click();
+        } finally {
+          this.isSelfClosing = false;
+        }
       }
       dismissedAny = true;
     }
@@ -119,7 +127,15 @@ export class AutoLoginBlocker {
       const text = (dialog.textContent || "").replace(/\s+/g, "");
       if (text.includes("登录")) {
         dialog.setAttribute("data-bili-helper-login-modal", "");
-        dialog.querySelector<HTMLElement>(MODAL_CLOSE_SELECTOR)?.click();
+        const closeBtn = dialog.querySelector<HTMLElement>(MODAL_CLOSE_SELECTOR);
+        if (closeBtn) {
+          this.isSelfClosing = true;
+          try {
+            closeBtn.click();
+          } finally {
+            this.isSelfClosing = false;
+          }
+        }
         dismissedAny = true;
       }
     }

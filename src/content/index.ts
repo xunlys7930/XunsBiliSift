@@ -330,7 +330,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 document.addEventListener("keydown", handleShortcut, true);
 
-window.addEventListener("wheel", () => homeRefill.onUserWheel(), {
+window.addEventListener("wheel", (event) => homeRefill.onUserWheel(event), {
   passive: true
 });
 
