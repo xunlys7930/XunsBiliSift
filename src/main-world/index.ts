@@ -5,6 +5,24 @@ import type {
   VideoContextMeta,
   VideoViewPoint
 } from "../shared/skipTypes.ts";
+import {
+  type RawBiliSubtitleTrack,
+  selectBestSubtitleUrl
+} from "../shared/subtitleAnalyzer.ts";
+
+interface RouteSnapshot {
+  requestBvid: string;
+  requestP: number;
+}
+
+function capturePageRouteSnapshot(): RouteSnapshot {
+  const bvidMatch = location.pathname.match(/\/(BV[0-9A-Za-z]+)/i);
+  const pRaw = Number(new URLSearchParams(location.search).get("p") || "1");
+  return {
+    requestBvid: bvidMatch?.[1] || "",
+    requestP: Number.isFinite(pRaw) && pRaw >= 1 ? Math.floor(pRaw) : 1
+  };
+}
 
 function dispatchBridgeEvent<T>(eventName: string, detail: T): void {
   try {
@@ -44,6 +62,7 @@ function readInitialStateMeta(): VideoContextMeta | null {
     );
     if (!bvid && !cid) return null;
 
+    const snapshot = capturePageRouteSnapshot();
     return {
       bvid,
       aid,
@@ -51,14 +70,16 @@ function readInitialStateMeta(): VideoContextMeta | null {
       p,
       title: String(videoData?.title ?? ""),
       desc: String(videoData?.desc ?? ""),
-      duration: Number(currentPage?.duration ?? videoData?.duration ?? 0) || 0
+      duration: Number(currentPage?.duration ?? videoData?.duration ?? 0) || 0,
+      requestBvid: snapshot.requestBvid || bvid,
+      requestP: snapshot.requestP || p
     };
   } catch {
     return null;
   }
 }
 
-function handleViewJson(raw: unknown): void {
+function handleViewJson(raw: unknown, snapshot: RouteSnapshot): void {
   if (!raw || typeof raw !== "object") return;
   const data = (raw as Record<string, unknown>).data as
     | Record<string, unknown>
@@ -67,7 +88,7 @@ function handleViewJson(raw: unknown): void {
 
   const bvid = String(data.bvid ?? "");
   const aid = String(data.aid ?? "");
-  const p = Math.max(1, Number(extractQueryParam(location.href, "p")) || 1);
+  const p = snapshot.requestP;
   const pages = Array.isArray(data.pages)
     ? (data.pages as Record<string, unknown>[])
     : [];
@@ -82,12 +103,18 @@ function handleViewJson(raw: unknown): void {
     p,
     title: String(data.title ?? ""),
     desc: String(data.desc ?? ""),
-    duration: Number(currentPage?.duration ?? data.duration ?? 0) || 0
+    duration: Number(currentPage?.duration ?? data.duration ?? 0) || 0,
+    requestBvid: snapshot.requestBvid || bvid,
+    requestP: snapshot.requestP
   };
   dispatchBridgeEvent(BRIDGE_EVENTS.VIDEO_META, meta);
 }
 
-function handlePlayerJson(raw: unknown): void {
+function handlePlayerJson(
+  raw: unknown,
+  url: string,
+  snapshot: RouteSnapshot
+): void {
   if (!raw || typeof raw !== "object") return;
   const data = (raw as Record<string, unknown>).data as
     | Record<string, unknown>
@@ -97,7 +124,6 @@ function handlePlayerJson(raw: unknown): void {
   const rawPoints = Array.isArray(data.view_points)
     ? (data.view_points as Record<string, unknown>[])
     : [];
-  if (!rawPoints.length) return;
 
   const viewPoints: VideoViewPoint[] = rawPoints
     .map((vp) => ({
@@ -113,8 +139,31 @@ function handlePlayerJson(raw: unknown): void {
         Boolean(vp.content)
     );
 
+  const reqBvid = extractQueryParam(url, "bvid");
+  const reqCid = extractQueryParam(url, "cid");
+
   if (viewPoints.length > 0) {
-    dispatchBridgeEvent(BRIDGE_EVENTS.PLAYER_CHAPTERS, { viewPoints });
+    dispatchBridgeEvent(BRIDGE_EVENTS.PLAYER_CHAPTERS, {
+      viewPoints,
+      bvid: reqBvid,
+      cid: reqCid,
+      requestBvid: snapshot.requestBvid,
+      requestP: snapshot.requestP
+    });
+  }
+
+  const subtitleObj = data.subtitle as
+    | { subtitles?: RawBiliSubtitleTrack[] }
+    | undefined;
+  const subtitleUrl = selectBestSubtitleUrl(subtitleObj?.subtitles || []);
+  if (subtitleUrl) {
+    dispatchBridgeEvent(BRIDGE_EVENTS.PLAYER_SUBTITLES, {
+      subtitleUrl,
+      bvid: reqBvid,
+      cid: reqCid,
+      requestBvid: snapshot.requestBvid,
+      requestP: snapshot.requestP
+    });
   }
 }
 
@@ -123,7 +172,11 @@ function extractReplyText(reply: Record<string, unknown>): string {
   return String(content?.message ?? "");
 }
 
-function handleReplyJson(raw: unknown): void {
+function handleReplyJson(
+  raw: unknown,
+  url: string,
+  snapshot: RouteSnapshot
+): void {
   if (!raw || typeof raw !== "object") return;
   const data = (raw as Record<string, unknown>).data as
     | Record<string, unknown>
@@ -160,11 +213,20 @@ function handleReplyJson(raw: unknown): void {
   }
 
   if (comments.length > 0) {
-    dispatchBridgeEvent(BRIDGE_EVENTS.REPLY_LIST, { comments });
+    dispatchBridgeEvent(BRIDGE_EVENTS.REPLY_LIST, {
+      comments,
+      oid: extractQueryParam(url, "oid"),
+      requestBvid: snapshot.requestBvid,
+      requestP: snapshot.requestP
+    });
   }
 }
 
-function handleDanmakuBuffer(url: string, buffer: ArrayBuffer): void {
+function handleDanmakuBuffer(
+  url: string,
+  buffer: ArrayBuffer,
+  snapshot: RouteSnapshot
+): void {
   const oid = extractQueryParam(url, "oid");
   const segmentIndex = Number(extractQueryParam(url, "segment_index") || "1");
   const items = decodeDanmakuSeg(new Uint8Array(buffer));
@@ -172,7 +234,9 @@ function handleDanmakuBuffer(url: string, buffer: ArrayBuffer): void {
   dispatchBridgeEvent(BRIDGE_EVENTS.DANMAKU_SEG, {
     oid,
     segmentIndex,
-    items
+    items,
+    requestBvid: snapshot.requestBvid,
+    requestP: snapshot.requestP
   });
 }
 
@@ -201,9 +265,10 @@ function installFetchObserver(): void {
           ? input.url
           : input?.toString?.() || "";
     const kind = url ? detectInterceptKind(url) : null;
+    const snapshot = kind ? capturePageRouteSnapshot() : null;
 
     const promise = nativeFetch.call(this, input, init);
-    if (!kind) return promise;
+    if (!kind || !snapshot) return promise;
 
     return promise.then((response) => {
       try {
@@ -212,15 +277,15 @@ function installFetchObserver(): void {
           if (kind === "danmaku") {
             void cloned
               .arrayBuffer()
-              .then((buf) => handleDanmakuBuffer(url, buf))
+              .then((buf) => handleDanmakuBuffer(url, buf, snapshot))
               .catch(() => {});
           } else {
             void cloned
               .json()
               .then((json) => {
-                if (kind === "view") handleViewJson(json);
-                else if (kind === "player") handlePlayerJson(json);
-                else if (kind === "reply") handleReplyJson(json);
+                if (kind === "view") handleViewJson(json, snapshot);
+                else if (kind === "player") handlePlayerJson(json, url, snapshot);
+                else if (kind === "reply") handleReplyJson(json, url, snapshot);
               })
               .catch(() => {});
           }
@@ -268,12 +333,13 @@ function installXhrObserver(): void {
     const kind = url ? detectInterceptKind(url) : null;
 
     if (kind) {
+      const snapshot = capturePageRouteSnapshot();
       xhr.addEventListener("load", () => {
         try {
           if (xhr.status < 200 || xhr.status >= 300) return;
           if (kind === "danmaku") {
             if (xhr.response instanceof ArrayBuffer) {
-              handleDanmakuBuffer(url, xhr.response);
+              handleDanmakuBuffer(url, xhr.response, snapshot);
             }
             return;
           }
@@ -286,9 +352,9 @@ function installXhrObserver(): void {
                 : null;
           if (!json) return;
 
-          if (kind === "view") handleViewJson(json);
-          else if (kind === "player") handlePlayerJson(json);
-          else if (kind === "reply") handleReplyJson(json);
+          if (kind === "view") handleViewJson(json, snapshot);
+          else if (kind === "player") handlePlayerJson(json, url, snapshot);
+          else if (kind === "reply") handleReplyJson(json, url, snapshot);
         } catch {
           // 严格只读：忽略解析错误
         }

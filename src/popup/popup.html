@@ -9,9 +9,16 @@
   <body>
     <main class="app">
       <header class="header">
-        <div class="brand-mark" aria-hidden="true">XS</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M4 6.5v11l7.5-5.5L4 6.5zm8.5 0v11L20 12l-7.5-5.5z" />
+          </svg>
+        </div>
         <div class="brand-copy">
-          <h1>XunsBiliSift</h1>
+          <div class="brand-title-row">
+            <h1>XunsBiliSift</h1>
+            <span class="version-badge">v0.9.4</span>
+          </div>
           <p id="page-status" class="status">
             <span class="status-dot"></span>
             <span class="status-text">正在连接页面…</span>
@@ -34,29 +41,59 @@
             <span>切换倍速</span>
           </button>
           <button class="quick-button" type="button" data-action="copy-timestamp">
-            <span class="quick-icon">链</span>
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </span>
             <span>复制时间链接</span>
           </button>
           <button class="quick-button" type="button" data-action="screenshot">
-            <span class="quick-icon">截</span>
+            <span class="quick-icon">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
             <span>保存视频截帧</span>
           </button>
         </div>
       </section>
 
-      <section class="section settings-section" aria-labelledby="skip-title">
+      <nav class="tab-bar" role="tablist" aria-label="功能分区">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="skip">
+          自动空降
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="filter">
+          内容过滤
+        </button>
+      </nav>
+
+      <section class="section settings-section tab-panel" data-tab-panel="skip" aria-labelledby="skip-title">
         <div class="skip-header-row">
-          <h2 id="skip-title">自动空降</h2>
-          <span class="section-note" id="saved-time-text">已节省 0 秒</span>
+          <h2 id="skip-title">空降策略</h2>
+          <span class="saved-pill" id="saved-time-text">已节省 0 秒</span>
         </div>
 
         <label class="setting-row">
           <span class="setting-copy">
             <strong>启用自动空降</strong>
-            <small>弹幕/评论本地识别与进度条色块</small>
+            <small>弹幕/评论/字幕本地识别与进度条色块</small>
           </span>
           <span class="toggle">
             <input id="enableAutoSkip" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>AI / CC 字幕辅助识别</strong>
+            <small>少弹幕新视频根据口播特征提示跳过（防误跳）</small>
+          </span>
+          <span class="toggle">
+            <input id="enableSubtitleDetect" type="checkbox" />
             <span class="toggle-ui"></span>
           </span>
         </label>
@@ -142,7 +179,7 @@
         </div>
       </section>
 
-      <section class="section settings-section" aria-labelledby="settings-title">
+      <section class="section settings-section tab-panel" data-tab-panel="filter" aria-labelledby="settings-title" hidden>
         <h2 id="settings-title">页面设置</h2>
 
         <label class="setting-row">
@@ -309,12 +346,10 @@
             留空或填 0 表示不限。无法识别时长的卡片会保留；上下限填反时会自动校正。
           </p>
         </div>
-
-        <div class="advanced-filter-block">
       </section>
 
       <footer class="footer">
-        快捷键：Alt + Shift + R / C / S
+        快捷键：Alt + Shift + R / C / S · 跳过 Enter / 撤销 Backspace
       </footer>
     </main>
     <div id="popup-toast" class="popup-toast" role="status" aria-live="polite"></div>

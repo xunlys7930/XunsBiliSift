@@ -24,6 +24,7 @@ const SETTING_IDS: (keyof HelperSettings)[] = [
   "skipOutroMode",
   "showPoiHighlight",
   "enableUpstreamSB",
+  "enableSubtitleDetect",
   "hideChargeVideos",
   "hideHomeAds",
   "hidePromotedVideos",
@@ -374,7 +375,30 @@ async function importLocalSkipData(file: File): Promise<void> {
   showToast("已合并导入本地标记");
 }
 
+function bindTabs(): void {
+  const tabButtons = document.querySelectorAll<HTMLButtonElement>(".tab-btn");
+  const tabPanels = document.querySelectorAll<HTMLElement>(".tab-panel");
+
+  for (const btn of tabButtons) {
+    btn.addEventListener("click", () => {
+      const targetTab = btn.dataset.tab;
+      if (!targetTab) return;
+
+      for (const b of tabButtons) {
+        const active = b.dataset.tab === targetTab;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      }
+
+      for (const panel of tabPanels) {
+        panel.hidden = panel.dataset.tabPanel !== targetTab;
+      }
+    });
+  }
+}
+
 void (async function init() {
+  bindTabs();
   renderContentTypeChips();
   settings = await syncStorageGet(DEFAULT_SETTINGS);
 

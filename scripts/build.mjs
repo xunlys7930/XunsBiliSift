@@ -10,11 +10,13 @@ const isWatch = process.argv.includes("--watch");
 
 async function copyStaticAssets() {
   await mkdir(path.join(distDir, "popup"), { recursive: true });
+  await mkdir(path.join(distDir, "icons"), { recursive: true });
   await Promise.all([
     cp(path.join(srcDir, "manifest.json"), path.join(distDir, "manifest.json")),
     cp(path.join(srcDir, "content", "content.css"), path.join(distDir, "content.css")),
     cp(path.join(srcDir, "popup", "popup.html"), path.join(distDir, "popup", "popup.html")),
-    cp(path.join(srcDir, "popup", "popup.css"), path.join(distDir, "popup", "popup.css"))
+    cp(path.join(srcDir, "popup", "popup.css"), path.join(distDir, "popup", "popup.css")),
+    cp(path.join(srcDir, "icons"), path.join(distDir, "icons"), { recursive: true })
   ]);
 }
 

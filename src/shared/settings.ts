@@ -115,6 +115,7 @@ export interface HelperSettings {
   skipOutroMode: SkipBehavior;
   showPoiHighlight: boolean;
   enableUpstreamSB: boolean;
+  enableSubtitleDetect: boolean;
   showSkipNotice: boolean;
 }
 
@@ -156,6 +157,7 @@ export const DEFAULT_SETTINGS: HelperSettings = {
   skipOutroMode: "manual",
   showPoiHighlight: true,
   enableUpstreamSB: true,
+  enableSubtitleDetect: true,
   showSkipNotice: true
 };
 

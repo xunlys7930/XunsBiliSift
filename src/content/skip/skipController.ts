@@ -7,17 +7,25 @@ import {
   extractYouTubeVideoId,
   mergeAndResolveSegments
 } from "../../shared/skipAnalyzer.ts";
+import {
+  type BridgeCurrentVideoState,
+  type VideoRequestContext,
+  isBridgePayloadForCurrentVideo,
+  isContextMatch
+} from "../../shared/skipRequestGuard.ts";
 import type {
   DanmakuItem,
   SkipBehavior,
   SkipCategory,
   SkipRuntimeState,
   SkipSegment,
+  SubtitleCue,
   UpstreamQueryStatus,
   VideoCommentItem,
   VideoContextMeta,
   VideoViewPoint
 } from "../../shared/skipTypes.ts";
+import { analyzeSubtitles } from "../../shared/subtitleAnalyzer.ts";
 import { localStorageGet, localStorageSet } from "../../shared/storage.ts";
 import { formatTime } from "../player/videoController.ts";
 import { PreviewBar } from "./previewBar.ts";
@@ -43,6 +51,8 @@ export class SkipController {
   private allDanmakus: DanmakuItem[] = [];
   private viewPoints: VideoViewPoint[] = [];
   private comments: VideoCommentItem[] = [];
+  private subtitleCues: SubtitleCue[] = [];
+  private subtitleFetchedUrl = "";
   private localSegments: SkipSegment[] = [];
   private upstreamSegments: SkipSegment[] = [];
   private resolvedSegments: SkipSegment[] = [];
@@ -51,6 +61,9 @@ export class SkipController {
   private upstreamStatus: UpstreamQueryStatus = "idle";
   private upstreamError = "";
   private fallbackDanmakuFetchedCid = "";
+  private contextVersion = 0;
+  private upstreamReqSeq = 0;
+  private subtitleReqSeq = 0;
 
   private skippedIds = new Set<string>();
   private dismissedManualIds = new Set<string>();
@@ -80,6 +93,19 @@ export class SkipController {
     window.addEventListener(BRIDGE_EVENTS.VIDEO_META, (event) => {
       const detail = (event as CustomEvent<VideoContextMeta>).detail;
       if (!detail) return;
+      if (
+        !isBridgePayloadForCurrentVideo(
+          {
+            kind: "view",
+            requestBvid: detail.requestBvid,
+            requestP: detail.requestP,
+            bvid: detail.bvid
+          },
+          this.getBridgeCompareState()
+        )
+      ) {
+        return;
+      }
       void this.applyVideoMeta(detail);
     });
 
@@ -89,10 +115,24 @@ export class SkipController {
           oid: string;
           segmentIndex: number;
           items: DanmakuItem[];
+          requestBvid?: string;
+          requestP?: number;
         }>
       ).detail;
       if (!detail?.items?.length) return;
-      if (this.meta.cid && detail.oid && detail.oid !== this.meta.cid) return;
+      if (
+        !isBridgePayloadForCurrentVideo(
+          {
+            kind: "danmaku",
+            oid: detail.oid,
+            requestBvid: detail.requestBvid,
+            requestP: detail.requestP
+          },
+          this.getBridgeCompareState()
+        )
+      ) {
+        return;
+      }
       if (!this.meta.cid && detail.oid) this.meta.cid = detail.oid;
 
       this.danmakuSegments.set(detail.segmentIndex || 1, detail.items);
@@ -102,20 +142,86 @@ export class SkipController {
 
     window.addEventListener(BRIDGE_EVENTS.PLAYER_CHAPTERS, (event) => {
       const detail = (
-        event as CustomEvent<{ viewPoints: VideoViewPoint[] }>
+        event as CustomEvent<{
+          viewPoints: VideoViewPoint[];
+          bvid?: string;
+          cid?: string;
+          requestBvid?: string;
+          requestP?: number;
+        }>
       ).detail;
       if (!detail?.viewPoints?.length) return;
+      if (
+        !isBridgePayloadForCurrentVideo(
+          {
+            kind: "player",
+            bvid: detail.bvid,
+            cid: detail.cid,
+            requestBvid: detail.requestBvid,
+            requestP: detail.requestP
+          },
+          this.getBridgeCompareState()
+        )
+      ) {
+        return;
+      }
       this.viewPoints = detail.viewPoints;
       this.scheduleRecompute();
     });
 
     window.addEventListener(BRIDGE_EVENTS.REPLY_LIST, (event) => {
       const detail = (
-        event as CustomEvent<{ comments: VideoCommentItem[] }>
+        event as CustomEvent<{
+          comments: VideoCommentItem[];
+          oid?: string;
+          requestBvid?: string;
+          requestP?: number;
+        }>
       ).detail;
       if (!detail?.comments?.length) return;
+      if (
+        !isBridgePayloadForCurrentVideo(
+          {
+            kind: "reply",
+            oid: detail.oid,
+            requestBvid: detail.requestBvid,
+            requestP: detail.requestP
+          },
+          this.getBridgeCompareState()
+        )
+      ) {
+        return;
+      }
       this.comments = detail.comments;
       this.scheduleRecompute();
+    });
+
+    window.addEventListener(BRIDGE_EVENTS.PLAYER_SUBTITLES, (event) => {
+      const detail = (
+        event as CustomEvent<{
+          subtitleUrl: string;
+          bvid?: string;
+          cid?: string;
+          requestBvid?: string;
+          requestP?: number;
+        }>
+      ).detail;
+      if (!detail?.subtitleUrl) return;
+      if (
+        !isBridgePayloadForCurrentVideo(
+          {
+            kind: "player",
+            bvid: detail.bvid,
+            cid: detail.cid,
+            requestBvid: detail.requestBvid,
+            requestP: detail.requestP
+          },
+          this.getBridgeCompareState()
+        )
+      ) {
+        return;
+      }
+      void this.fetchSubtitleIfNeeded(detail.subtitleUrl);
     });
 
     document.addEventListener("keydown", (event) => this.handleKeyDown(event), true);
@@ -133,6 +239,7 @@ export class SkipController {
       cid: this.meta.cid,
       segments: this.getVisibleSegments(),
       danmakuCount: this.allDanmakus.length,
+      subtitleCueCount: this.subtitleCues.length,
       youtubeId: this.youtubeId,
       upstreamStatus: this.upstreamStatus,
       upstreamSegmentCount: this.upstreamSegments.length,
@@ -147,6 +254,10 @@ export class SkipController {
     this.undoBypassId = "";
 
     if (!isVideoPage) {
+      this.contextVersion += 1;
+      this.upstreamReqSeq += 1;
+      this.subtitleReqSeq += 1;
+      this.clearPendingTimers();
       this.currentVideo = null;
       this.previewBar.clear();
       return;
@@ -258,7 +369,9 @@ export class SkipController {
     await localStorageSet({ localSkipSegments: map });
 
     this.localSegments = list;
-    this.recomputeSegments();
+    if (key === this.getStorageKey()) {
+      this.recomputeSegments();
+    }
   }
 
   public async removeLocalSegment(id: string): Promise<void> {
@@ -274,8 +387,10 @@ export class SkipController {
     else delete map[key];
     await localStorageSet({ localSkipSegments: map });
 
-    this.localSegments = list;
-    this.recomputeSegments();
+    if (key === this.getStorageKey()) {
+      this.localSegments = list;
+      this.recomputeSegments();
+    }
   }
 
   public async bindYouTubeId(rawInput: string): Promise<{
@@ -290,6 +405,12 @@ export class SkipController {
     const ytId = extractYouTubeVideoId(rawInput);
     if (!ytId) throw new Error("请输入有效的 YouTube 链接或 11 位视频 ID");
 
+    const expected = {
+      bvid,
+      p: this.meta.p || this.extractPFromUrl(),
+      contextVersion: this.contextVersion
+    };
+
     const stored = await localStorageGet({
       youtubeBindings: {} as Record<string, string>
     });
@@ -299,12 +420,26 @@ export class SkipController {
     };
     await localStorageSet({ youtubeBindings: bindings });
 
+    if (!isContextMatch(expected, this.getCurrentRequestContext())) {
+      return { youtubeId: ytId, status: "idle", segmentCount: 0, error: "" };
+    }
+
     this.youtubeId = ytId;
     this.upstreamSegments = [];
     this.upstreamFetchedForId = "";
     this.upstreamStatus = "idle";
     this.upstreamError = "";
     await this.fetchUpstreamIfNeeded(true);
+
+    if (
+      !isContextMatch(
+        { ...expected, youtubeId: ytId },
+        this.getCurrentRequestContext()
+      )
+    ) {
+      return { youtubeId: ytId, status: "idle", segmentCount: 0, error: "" };
+    }
+
     return {
       youtubeId: ytId,
       status: this.upstreamStatus,
@@ -328,7 +463,45 @@ export class SkipController {
     return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
   }
 
+  private clearPendingTimers(): void {
+    if (this.recomputeTimer) {
+      clearTimeout(this.recomputeTimer);
+      this.recomputeTimer = null;
+    }
+    if (this.fallbackTimer) {
+      clearTimeout(this.fallbackTimer);
+      this.fallbackTimer = null;
+    }
+  }
+
+  private getCurrentRequestContext(): VideoRequestContext {
+    return {
+      bvid: this.meta.bvid || this.extractBvidFromUrl(),
+      p: this.meta.p || this.extractPFromUrl(),
+      cid: this.meta.cid,
+      aid: this.meta.aid,
+      youtubeId: this.youtubeId,
+      contextVersion: this.contextVersion,
+      upstreamReqSeq: this.upstreamReqSeq
+    };
+  }
+
+  private getBridgeCompareState(): BridgeCurrentVideoState {
+    return {
+      urlBvid: this.extractBvidFromUrl(),
+      urlP: this.extractPFromUrl(),
+      metaBvid: this.meta.bvid,
+      metaP: this.meta.p,
+      metaCid: this.meta.cid,
+      metaAid: this.meta.aid
+    };
+  }
+
   private resetContextForVideo(bvid: string, cid: string, p: number): void {
+    this.contextVersion += 1;
+    this.upstreamReqSeq += 1;
+    this.subtitleReqSeq += 1;
+    this.clearPendingTimers();
     this.meta = {
       bvid,
       aid: "",
@@ -342,6 +515,8 @@ export class SkipController {
     this.allDanmakus = [];
     this.viewPoints = [];
     this.comments = [];
+    this.subtitleCues = [];
+    this.subtitleFetchedUrl = "";
     this.localSegments = [];
     this.upstreamSegments = [];
     this.resolvedSegments = [];
@@ -376,12 +551,23 @@ export class SkipController {
         0
     };
 
+    const expected = {
+      bvid: this.meta.bvid || this.extractBvidFromUrl(),
+      p: this.meta.p || this.extractPFromUrl(),
+      cid: this.meta.cid,
+      contextVersion: this.contextVersion
+    };
+
     const key = this.getStorageKey();
     const bvid = this.meta.bvid;
     const stored = await localStorageGet({
       localSkipSegments: {} as Record<string, SkipSegment[]>,
       youtubeBindings: {} as Record<string, string>
     });
+
+    if (!isContextMatch(expected, this.getCurrentRequestContext())) {
+      return;
+    }
 
     if (key) {
       this.localSegments = stored.localSkipSegments[key] || [];
@@ -392,6 +578,10 @@ export class SkipController {
     this.youtubeId = boundYt || descYt || "";
 
     await this.fetchUpstreamIfNeeded();
+    if (!isContextMatch(expected, this.getCurrentRequestContext())) {
+      return;
+    }
+
     this.recomputeSegments();
     this.scheduleFallbackDanmakuCheck();
   }
@@ -417,6 +607,16 @@ export class SkipController {
       return;
     }
 
+    const reqSeq = ++this.upstreamReqSeq;
+    const expected = {
+      bvid: this.meta.bvid || this.extractBvidFromUrl(),
+      p: this.meta.p || this.extractPFromUrl(),
+      cid: this.meta.cid,
+      youtubeId: this.youtubeId,
+      contextVersion: this.contextVersion,
+      upstreamReqSeq: reqSeq
+    };
+
     this.upstreamStatus = "loading";
     this.upstreamError = "";
     this.onStateChange();
@@ -424,14 +624,18 @@ export class SkipController {
     try {
       const response = (await chrome.runtime.sendMessage({
         type: "FETCH_UPSTREAM_SB",
-        youtubeId: this.youtubeId
+        youtubeId: expected.youtubeId
       })) as
         | { ok?: boolean; error?: string; segments?: SkipSegment[] }
         | undefined;
 
+      if (!isContextMatch(expected, this.getCurrentRequestContext())) {
+        return;
+      }
+
       if (response?.ok && Array.isArray(response.segments)) {
         this.upstreamSegments = response.segments;
-        this.upstreamFetchedForId = this.youtubeId;
+        this.upstreamFetchedForId = expected.youtubeId;
         this.upstreamStatus =
           response.segments.length > 0 ? "found" : "empty";
         this.upstreamError = "";
@@ -442,6 +646,9 @@ export class SkipController {
         this.upstreamError = response?.error || "上游服务暂不可用";
       }
     } catch (error) {
+      if (!isContextMatch(expected, this.getCurrentRequestContext())) {
+        return;
+      }
       this.upstreamSegments = [];
       this.upstreamFetchedForId = "";
       this.upstreamStatus = "error";
@@ -450,6 +657,49 @@ export class SkipController {
     }
 
     this.recomputeSegments();
+  }
+
+  private async fetchSubtitleIfNeeded(subtitleUrl: string): Promise<void> {
+    const settings = this.getSettings();
+    if (
+      !settings.enabled ||
+      !settings.enableAutoSkip ||
+      !settings.enableSubtitleDetect ||
+      !subtitleUrl ||
+      this.subtitleFetchedUrl === subtitleUrl
+    ) {
+      return;
+    }
+
+    const reqSeq = ++this.subtitleReqSeq;
+    const expected = {
+      bvid: this.meta.bvid || this.extractBvidFromUrl(),
+      p: this.meta.p || this.extractPFromUrl(),
+      cid: this.meta.cid,
+      contextVersion: this.contextVersion
+    };
+    this.subtitleFetchedUrl = subtitleUrl;
+
+    try {
+      const response = (await chrome.runtime.sendMessage({
+        type: "FETCH_SUBTITLE_JSON",
+        url: subtitleUrl
+      })) as { ok?: boolean; cues?: SubtitleCue[] } | undefined;
+
+      if (
+        reqSeq !== this.subtitleReqSeq ||
+        !isContextMatch(expected, this.getCurrentRequestContext())
+      ) {
+        return;
+      }
+
+      if (response?.ok && Array.isArray(response.cues)) {
+        this.subtitleCues = response.cues;
+        this.recomputeSegments();
+      }
+    } catch {
+      // 字幕为辅助信号，拉取失败静默降级
+    }
   }
 
   private scheduleFallbackDanmakuCheck(): void {
@@ -470,6 +720,13 @@ export class SkipController {
       return;
     }
 
+    const expected = {
+      bvid: this.meta.bvid || this.extractBvidFromUrl(),
+      p: this.meta.p || this.extractPFromUrl(),
+      cid,
+      contextVersion: this.contextVersion
+    };
+
     this.fallbackDanmakuFetchedCid = cid;
     try {
       const response = await fetch(
@@ -478,6 +735,10 @@ export class SkipController {
       );
       if (!response.ok) return;
       const buf = await response.arrayBuffer();
+      if (!isContextMatch(expected, this.getCurrentRequestContext())) {
+        return;
+      }
+
       const items = decodeDanmakuSeg(new Uint8Array(buf));
       if (items.length > 0) {
         this.danmakuSegments.set(1, items);
@@ -538,11 +799,20 @@ export class SkipController {
       commentTargets: textResult.commentTargets
     });
 
+    const subtitleSegments = this.getSettings().enableSubtitleDetect
+      ? analyzeSubtitles({
+          cues: this.subtitleCues,
+          duration,
+          commercialPrior: textResult.commercialPrior
+        })
+      : [];
+
     this.resolvedSegments = mergeAndResolveSegments([
       this.localSegments,
       this.upstreamSegments,
       textResult.segments,
-      danmakuSegments
+      danmakuSegments,
+      subtitleSegments
     ]);
 
     const visible = this.getVisibleSegments();

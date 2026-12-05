@@ -2,10 +2,15 @@
   "manifest_version": 3,
   "name": "XunsBiliSift",
   "short_name": "XunsBiliSift",
-  "version": "0.9.2",
+  "version": "0.9.4",
   "description": "哔哩哔哩内容筛选助手：提供可拖动面板、视频快捷工具，以及广告、关键词、UP 主、时长和内容类型过滤。",
   "author": "xunlys7930",
   "homepage_url": "https://github.com/xunlys7930/XunsBiliSift",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": [
     "activeTab",
     "storage"
@@ -15,6 +20,7 @@
     "https://search.bilibili.com/*",
     "https://t.bilibili.com/*",
     "https://api.bilibili.com/*",
+    "https://*.hdslb.com/*",
     "https://sponsor.ajay.app/*"
   ],
   "background": {
@@ -23,7 +29,12 @@
   },
   "action": {
     "default_title": "XunsBiliSift · 哔哩哔哩内容筛选助手",
-    "default_popup": "popup/popup.html"
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "content_scripts": [
     {

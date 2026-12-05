@@ -38,7 +38,8 @@ const SOURCE_PRIORITY: Record<SegmentSource, number> = {
   upstream_sb: 4,
   comment_desc: 3,
   hybrid: 2,
-  danmaku: 1
+  danmaku: 1,
+  subtitle: 0.8
 };
 
 export function extractYouTubeVideoId(text: string): string | null {

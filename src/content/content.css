@@ -95,16 +95,16 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
 
 #bili-helper-root .bh-shell {
   align-items: stretch;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(22px) saturate(160%);
   background: var(--bh-bg);
-  border: 1px solid var(--bh-border);
-  border-radius: 14px;
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 15px;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: box-shadow 160ms ease, transform 160ms ease;
-  width: 136px;
+  transition: box-shadow 180ms ease, transform 180ms ease;
+  width: 146px;
 }
 
 #bili-helper-root .bh-shell:hover {
@@ -208,12 +208,32 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
   border-radius: 7px;
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  height: 23px;
+  height: 24px;
   justify-content: center;
-  min-width: 23px;
+  min-width: 24px;
   padding-inline: 4px;
+}
+
+#bili-helper-root .bh-count-pill {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  color: var(--bh-muted);
+  display: inline-flex;
+  font-size: 10px;
+  font-weight: 700;
+  height: 18px;
+  justify-content: center;
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 5px;
+}
+
+#bili-helper-root .bh-count-pill.has-items {
+  background: linear-gradient(135deg, #fb7299, #ff8db0);
+  color: #fff;
 }
 
 #bili-helper-root .bh-action.is-active .bh-action-icon {
@@ -554,11 +574,13 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
 }
 
 #xbs-skip-notice {
-  background: rgba(24, 25, 28, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  bottom: 62px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  animation: xbsNoticeIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: blur(14px);
+  background: rgba(20, 22, 26, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  bottom: 64px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
   color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Microsoft YaHei", sans-serif;
@@ -567,6 +589,17 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
   position: absolute;
   right: 18px;
   z-index: 90;
+}
+
+@keyframes xbsNoticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 #xbs-skip-notice[hidden] {
@@ -682,6 +715,26 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
 
 #bili-helper-root .bh-skip-jump strong {
   font-size: 11px;
+}
+
+#bili-helper-root .bh-skip-item-head {
+  align-items: center;
+  display: flex;
+  gap: 5px;
+}
+
+#bili-helper-root .bh-tier-tag {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+  color: var(--bh-muted);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 1px 4px;
+}
+
+#bili-helper-root .bh-tier-tag.is-high {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
 }
 
 #bili-helper-root .bh-skip-jump small {

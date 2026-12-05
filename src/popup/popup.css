@@ -1,5 +1,13 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+  --xbs-bg: #f4f5f8;
+  --xbs-card: #ffffff;
+  --xbs-border: #e9ebef;
+  --xbs-divider: #f0f1f5;
+  --xbs-text: #18191c;
+  --xbs-muted: #7b7f88;
+  --xbs-soft: #f5f6f8;
+  --xbs-accent: #fb7299;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Microsoft YaHei", sans-serif;
 }
@@ -9,11 +17,11 @@
 }
 
 body {
-  background: #f6f7f9;
-  color: #18191c;
+  background: var(--xbs-bg);
+  color: var(--xbs-text);
   margin: 0;
   max-height: 600px;
-  min-width: 356px;
+  min-width: 364px;
   overflow-y: auto;
 }
 
@@ -39,9 +47,29 @@ textarea {
 
 .header {
   align-items: center;
+  background: var(--xbs-card);
+  border: 1px solid var(--xbs-border);
+  border-radius: 15px;
+  box-shadow: 0 4px 14px rgba(24, 25, 28, 0.04);
   display: flex;
   gap: 11px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+  padding: 11px 12px;
+}
+
+.brand-title-row {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.version-badge {
+  background: rgba(251, 114, 153, 0.14);
+  border-radius: 999px;
+  color: #e85b87;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
 }
 
 .brand-mark {
@@ -176,12 +204,55 @@ button:focus-visible {
 }
 
 .section {
-  background: #fff;
-  border: 1px solid #ebecef;
+  background: var(--xbs-card);
+  border: 1px solid var(--xbs-border);
   border-radius: 14px;
   box-shadow: 0 5px 18px rgba(24, 25, 28, 0.035);
   margin-top: 10px;
   overflow: hidden;
+}
+
+.section[hidden] {
+  display: none !important;
+}
+
+.tab-bar {
+  background: var(--xbs-card);
+  border: 1px solid var(--xbs-border);
+  border-radius: 12px;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+  padding: 4px;
+}
+
+.tab-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: var(--xbs-muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  height: 31px;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.tab-btn.is-active {
+  background: linear-gradient(135deg, #fb7299, #ff8db0);
+  box-shadow: 0 3px 10px rgba(251, 114, 153, 0.25);
+  color: #fff;
+}
+
+.saved-pill {
+  background: rgba(53, 194, 124, 0.14);
+  border-radius: 999px;
+  color: #279b62;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
 }
 
 .section-title-row {
@@ -558,4 +629,44 @@ select:disabled,
   background: #fff5f8;
   border-color: rgba(251, 114, 153, 0.35);
   color: #e85b87;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --xbs-bg: #17181c;
+    --xbs-card: #22242a;
+    --xbs-border: #30333c;
+    --xbs-divider: #2c2f38;
+    --xbs-text: #f1f2f5;
+    --xbs-muted: #9da2ae;
+    --xbs-soft: #2a2d35;
+  }
+
+  .quick-button,
+  .filter-chip span,
+  .skip-io-btn,
+  select,
+  .advanced-field textarea,
+  .advanced-field input[type="number"] {
+    background: var(--xbs-soft);
+    border-color: var(--xbs-border);
+    color: var(--xbs-text);
+  }
+
+  .quick-icon {
+    background: var(--xbs-card);
+    border-color: var(--xbs-border);
+  }
+
+  .setting-row + .setting-row::before,
+  .content-filter-block + .setting-row::before,
+  .advanced-filter-block + .setting-row::before {
+    background: var(--xbs-divider);
+  }
+
+  .content-filter-block,
+  .advanced-filter-block,
+  .skip-io-row {
+    border-top-color: var(--xbs-divider);
+  }
 }

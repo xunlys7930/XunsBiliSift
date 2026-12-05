@@ -2,7 +2,8 @@ import { DEFAULT_SETTINGS, type HelperSettings } from "../shared/settings.ts";
 import {
   SKIP_CATEGORY_META,
   type SkipCategory,
-  type SkipSegment
+  type SkipSegment,
+  type SubtitleCue
 } from "../shared/skipTypes.ts";
 import { syncStorageGet, syncStorageSet } from "../shared/storage.ts";
 
@@ -11,7 +12,13 @@ interface UpstreamCacheEntry {
   segments: SkipSegment[];
 }
 
+interface SubtitleCacheEntry {
+  expiresAt: number;
+  cues: SubtitleCue[];
+}
+
 const upstreamCache = new Map<string, UpstreamCacheEntry>();
+const subtitleCache = new Map<string, SubtitleCacheEntry>();
 const VALID_CATEGORIES = new Set<SkipCategory>([
   "sponsor",
   "selfpromo",
@@ -115,6 +122,58 @@ async function fetchUpstreamSponsorBlock(
   }
 }
 
+async function fetchSubtitleJson(rawUrl: string): Promise<SubtitleCue[]> {
+  const url = rawUrl.startsWith("//") ? `https:${rawUrl}` : rawUrl;
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    throw new Error("无效的字幕地址");
+  }
+
+  if (
+    parsedUrl.protocol !== "https:" ||
+    !parsedUrl.hostname.endsWith(".hdslb.com")
+  ) {
+    throw new Error("不支持的字幕域名");
+  }
+
+  const cached = subtitleCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.cues;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`Subtitle HTTP ${response.status}`);
+    }
+
+    const payload = (await response.json()) as {
+      body?: { from?: number; to?: number; content?: string }[];
+    };
+    const cues: SubtitleCue[] = [];
+    for (const row of payload?.body || []) {
+      const content = String(row?.content ?? "").trim();
+      const from = Number(row?.from);
+      const to = Number(row?.to);
+      if (!content || !Number.isFinite(from) || !Number.isFinite(to)) continue;
+      cues.push({ from, to, content });
+    }
+
+    subtitleCache.set(url, {
+      expiresAt: Date.now() + 20 * 60 * 1000,
+      cues
+    });
+    return cues;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   void syncStorageGet(DEFAULT_SETTINGS).then((current) => {
     const missing: Partial<HelperSettings> = {};
@@ -146,6 +205,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           ok: false,
           error: error instanceof Error ? error.message : "查询失败",
           segments: []
+        })
+      );
+    return true;
+  }
+
+  if (message?.type === "FETCH_SUBTITLE_JSON" && typeof message.url === "string") {
+    void fetchSubtitleJson(message.url)
+      .then((cues) => sendResponse({ ok: true, cues }))
+      .catch((error) =>
+        sendResponse({
+          ok: false,
+          error: error instanceof Error ? error.message : "字幕加载失败",
+          cues: []
         })
       );
     return true;

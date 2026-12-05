@@ -54,29 +54,56 @@ function panelMarkup(): string {
   return `
     <div class="bh-shell">
       <button class="bh-brand" type="button" data-action="toggle-panel" title="拖动调整位置，点击收起或展开">
-        <span class="bh-brand-mark">哔</span>
+        <span class="bh-brand-mark">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M4 6.5v11l7.5-5.5L4 6.5zm8.5 0v11L20 12l-7.5-5.5z"/>
+          </svg>
+        </span>
         <span class="bh-brand-text">视频助手</span>
         <span class="bh-brand-arrow">◀</span>
       </button>
       <div class="bh-actions">
         <button class="bh-action bh-video-action" type="button" data-action="cycle-rate" title="切换播放速度（Alt+Shift+R）">
-          <span class="bh-action-icon" data-role="rate">1×</span>
+          <span class="bh-action-icon bh-rate-badge" data-role="rate">1×</span>
           <span>播放倍速</span>
         </button>
         <button class="bh-action bh-video-action" type="button" data-action="copy-timestamp" title="复制当前时间链接（Alt+Shift+C）">
-          <span class="bh-action-icon">链</span>
+          <span class="bh-action-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </span>
           <span>时间链接</span>
         </button>
         <button class="bh-action bh-video-action" type="button" data-action="screenshot" title="保存当前视频画面（Alt+Shift+S）">
-          <span class="bh-action-icon">截</span>
+          <span class="bh-action-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </span>
           <span>视频截帧</span>
         </button>
         <button class="bh-action bh-video-action" type="button" data-action="toggle-skip-panel" title="查看空降片段与本地打点">
-          <span class="bh-action-icon" data-role="skip-count">0</span>
+          <span class="bh-action-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 19 22 12 13 5 13 19"/>
+              <polygon points="2 19 11 12 2 5 2 19"/>
+            </svg>
+          </span>
           <span>空降助手</span>
+          <span class="bh-count-pill" data-role="skip-count">0</span>
         </button>
         <button class="bh-action" type="button" data-action="toggle-settings" title="打开广告与内容过滤设置">
-          <span class="bh-action-icon">设</span>
+          <span class="bh-action-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+          </span>
           <span>过滤设置</span>
         </button>
       </div>
@@ -172,6 +199,10 @@ function panelMarkup(): string {
         <label class="bh-setting-row">
           <span><strong>启用自动空降</strong><small>进度条标出并跳过恰饭/片头片尾</small></span>
           <input type="checkbox" data-setting="enableAutoSkip" />
+        </label>
+        <label class="bh-setting-row">
+          <span><strong>AI / CC 字幕识别恰饭</strong><small>少弹幕视频自动识别口播推广</small></span>
+          <input type="checkbox" data-setting="enableSubtitleDetect" />
         </label>
       </div>
       <div class="bh-settings-subtitle">当前视频片段</div>
@@ -390,11 +421,14 @@ export class FloatingPanel {
   private renderSkipInfo(root: HTMLElement): void {
     const state = this.skipHandlers.getState();
     const countNode = root.querySelector('[data-role="skip-count"]');
-    if (countNode) countNode.textContent = String(state.segments.length);
+    if (countNode) {
+      countNode.textContent = String(state.segments.length);
+      countNode.classList.toggle("has-items", state.segments.length > 0);
+    }
 
     const summary = root.querySelector('[data-role="skip-summary"]');
     if (summary) {
-      summary.textContent = `识别 ${state.segments.length} 个片段 · 已采样 ${state.danmakuCount} 条弹幕`;
+      summary.textContent = `识别 ${state.segments.length} 片段 · 弹幕 ${state.danmakuCount} · 字幕 ${state.subtitleCueCount}`;
     }
 
     const ytStatus = root.querySelector<HTMLElement>('[data-role="yt-status"]');
@@ -431,7 +465,8 @@ export class FloatingPanel {
           upstream_sb: "上游SB",
           comment_desc: "简介/评论",
           hybrid: "弹幕+评论",
-          danmaku: "弹幕聚类"
+          danmaku: "弹幕聚类",
+          subtitle: "字幕识别"
         };
         listEl.innerHTML = state.segments
           .map((seg) => {
@@ -441,6 +476,10 @@ export class FloatingPanel {
                 ? formatTime(seg.start)
                 : `${formatTime(seg.start)}-${formatTime(seg.end)}`;
             const src = sourceLabels[seg.source] || seg.source;
+            const tierBadge =
+              seg.confidence === "high"
+                ? `<span class="bh-tier-tag is-high">高置信</span>`
+                : `<span class="bh-tier-tag">疑似</span>`;
             const deleteBtn =
               seg.source === "local"
                 ? `<button type="button" class="bh-skip-del" data-skip-del="${seg.id}" title="删除本地标记">×</button>`
@@ -449,7 +488,7 @@ export class FloatingPanel {
               <div class="bh-skip-item">
                 <span class="bh-skip-dot" style="background:${meta.color}"></span>
                 <button type="button" class="bh-skip-jump" data-skip-jump="${seg.start}" title="点击跳转到此处">
-                  <strong>${meta.label}</strong>
+                  <span class="bh-skip-item-head"><strong>${meta.label}</strong>${tierBadge}</span>
                   <small>${range} · ${src}</small>
                 </button>
                 ${deleteBtn}

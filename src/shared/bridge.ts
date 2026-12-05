@@ -6,6 +6,7 @@ export const BRIDGE_EVENTS = {
   VIDEO_META: "xbs:video-meta",
   DANMAKU_SEG: "xbs:danmaku-seg",
   PLAYER_CHAPTERS: "xbs:player-chapters",
+  PLAYER_SUBTITLES: "xbs:player-subtitles",
   REPLY_LIST: "xbs:reply-list"
 } as const;
 

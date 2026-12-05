@@ -7,7 +7,7 @@ XunsBiliSift 是一个基于 TypeScript + esbuild 构建的轻量级 Chrome / Ed
 ## 已有功能
 
 - **无服务端自动空降（Serverless SponsorBlock）**：
-  - 搭便车解码 B 站 `seg.so` 弹幕（零额外风控请求），结合指路/落地界碑聚类与简介/评论区课代表/官方章节交叉验证，自动识别恰饭、片头片尾和高能空降点
+  - 搭便车解码 B 站 `seg.so` 弹幕（零额外风控请求），结合指路/落地界碑聚类、AI/CC 字幕口播检测与简介/评论区课代表/官方章节交叉验证，自动识别恰饭、片头片尾和高能空降点
   - 进度条彩色片段标记与右下角跳过/撤销提示条（支持 `Enter` 手动跳过、`Backspace` 撤销）
   - 搬运视频识别或手动绑定 YouTube ID 后，只读查询上游 SponsorBlock 公开库
   - 支持视频页一键本地打点、本地片段列表跳转与 JSON 导入/导出
@@ -95,6 +95,7 @@ XunsBiliSift/
 - `activeTab`：从扩展弹窗向当前页面发送快捷操作。
 - `https://www.bilibili.com/*`、`https://search.bilibili.com/*`、`https://t.bilibili.com/*`、`https://api.bilibili.com/*`：在哔哩哔哩相关页面注入助手并支持扩展能力。
 - `https://sponsor.ajay.app/*`：搬运视频匹配 YouTube ID 时，只读查询上游 SponsorBlock 公开片段库（使用 SHA-256 前缀隐私查询）。
+- `https://*.hdslb.com/*`：按需只读拉取当前视频的 AI / CC 字幕 JSON，辅助识别少弹幕新视频中的口播恰饭段落。
 
 扩展不会上传浏览记录、账号信息或视频数据。
 

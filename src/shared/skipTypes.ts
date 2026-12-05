@@ -13,8 +13,9 @@ export type SegmentSource =
   | "local"
   | "upstream_sb"
   | "comment_desc"
+  | "hybrid"
   | "danmaku"
-  | "hybrid";
+  | "subtitle";
 
 export interface SkipCategoryMeta {
   label: string;
@@ -59,6 +60,12 @@ export interface VideoCommentItem {
   isTop: boolean;
 }
 
+export interface SubtitleCue {
+  from: number;
+  to: number;
+  content: string;
+}
+
 export interface VideoContextMeta {
   bvid: string;
   aid: string;
@@ -67,6 +74,8 @@ export interface VideoContextMeta {
   title: string;
   desc: string;
   duration: number;
+  requestBvid?: string;
+  requestP?: number;
 }
 
 export type UpstreamQueryStatus =
@@ -82,6 +91,7 @@ export interface SkipRuntimeState {
   cid: string;
   segments: SkipSegment[];
   danmakuCount: number;
+  subtitleCueCount: number;
   youtubeId: string;
   upstreamStatus: UpstreamQueryStatus;
   upstreamSegmentCount: number;
