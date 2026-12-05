@@ -184,32 +184,36 @@ function handleReplyJson(
   if (!data || typeof data !== "object") return;
 
   const comments: VideoCommentItem[] = [];
+  const seenTexts = new Set<string>();
+  const addComment = (item: Record<string, unknown> | undefined, isTop: boolean) => {
+    if (!item || typeof item !== "object") return;
+    const text = extractReplyText(item);
+    if (!text || seenTexts.has(text)) return;
+    seenTexts.add(text);
+    comments.push({
+      text,
+      likes: Number(item.like ?? 0) || 0,
+      isTop
+    });
+  };
+
+  const upper = data.upper as { top?: Record<string, unknown> } | undefined;
+  if (upper?.top) {
+    addComment(upper.top, true);
+  }
+
   const topReplies = Array.isArray(data.top_replies)
     ? (data.top_replies as Record<string, unknown>[])
     : [];
   for (const item of topReplies) {
-    const text = extractReplyText(item);
-    if (text) {
-      comments.push({
-        text,
-        likes: Number(item.like ?? 0) || 0,
-        isTop: true
-      });
-    }
+    addComment(item, true);
   }
 
   const replies = Array.isArray(data.replies)
     ? (data.replies as Record<string, unknown>[])
     : [];
   for (const item of replies.slice(0, 12)) {
-    const text = extractReplyText(item);
-    if (text) {
-      comments.push({
-        text,
-        likes: Number(item.like ?? 0) || 0,
-        isTop: false
-      });
-    }
+    addComment(item, false);
   }
 
   if (comments.length > 0) {
@@ -246,7 +250,13 @@ function detectInterceptKind(url: string): InterceptKind | null {
   if (url.includes("/x/v2/dm/web/seg.so")) return "danmaku";
   if (url.includes("/x/player/wbi/v2")) return "player";
   if (url.includes("/x/web-interface/view")) return "view";
-  if (url.includes("/x/v2/reply/wbi/main")) return "reply";
+  if (
+    url.includes("/x/v2/reply/wbi/main") ||
+    url.includes("/x/v2/reply/main") ||
+    url.includes("/x/v2/reply?")
+  ) {
+    return "reply";
+  }
   return null;
 }
 

@@ -20,7 +20,7 @@ test("selectBestSubtitleUrl prefers manual Chinese subtitle over AI Chinese and 
   assert.equal(aiOnly, "https://aisubtitle.hdslb.com/ai.json");
 });
 
-test("analyzeSubtitles detects sponsor口播 cluster as medium without commercialPrior and high with commercialPrior", () => {
+test("analyzeSubtitles caps single-source subtitle segments at medium confidence to avoid false auto-skip", () => {
   const cues: SubtitleCue[] = [
     { from: 10, to: 15, content: "大家好欢迎来到本期评测" },
     { from: 60, to: 65, content: "非常感谢某品牌对本期视频的大力支持" },
@@ -39,13 +39,14 @@ test("analyzeSubtitles detects sponsor口播 cluster as medium without commercia
   assert.equal(medRes[0].confidence, "medium");
   assert.equal(medRes[0].source, "subtitle");
 
-  const highRes = analyzeSubtitles({
+  const priorRes = analyzeSubtitles({
     cues,
     duration: 500,
     commercialPrior: true
   });
-  assert.equal(highRes.length, 1);
-  assert.equal(highRes[0].confidence, "high");
+  assert.equal(priorRes.length, 1);
+  assert.equal(priorRes[0].confidence, "medium");
+  assert.ok(priorRes[0].score > medRes[0].score);
 });
 
 test("analyzeSubtitles ignores normal review dialogue without strong ad conversion signals", () => {

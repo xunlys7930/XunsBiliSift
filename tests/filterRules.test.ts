@@ -166,3 +166,19 @@ test("classifyRcmdItem and filterRcmdResponsePayload filter ads, categories, and
   assert.equal(filtered.data.item[0].id, 1);
   assert.equal(removedCount, 9);
 });
+
+test("DEFAULT_SETTINGS provides conservative non-intrusive factory defaults", () => {
+  assert.equal(DEFAULT_SETTINGS.hideHomeAds, true);
+  assert.equal(DEFAULT_SETTINGS.hidePromotedVideos, true);
+  assert.equal(DEFAULT_SETTINGS.hideSidebarAds, true);
+  assert.equal(DEFAULT_SETTINGS.hideChargeVideos, false);
+  assert.equal(DEFAULT_SETTINGS.hideActivityBanners, false);
+  assert.equal(DEFAULT_SETTINGS.hideAutoLoginModal, false);
+  assert.equal(DEFAULT_SETTINGS.enableAutoSkip, true);
+  assert.equal(DEFAULT_SETTINGS.skipSponsorMode, "auto");
+  assert.equal(DEFAULT_SETTINGS.skipSelfPromoMode, "show");
+  assert.equal(DEFAULT_SETTINGS.skipIntroMode, "show");
+  assert.equal(DEFAULT_SETTINGS.skipOutroMode, "show");
+  assert.equal(DEFAULT_SETTINGS.showPoiHighlight, true);
+  assert.equal(DEFAULT_SETTINGS.enableSubtitleDetect, true);
+});

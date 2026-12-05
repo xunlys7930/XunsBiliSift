@@ -18,15 +18,19 @@ const POINTER_KEYWORD_RE =
 const POINTER_NEGATIVE_RE =
   /(?:比分|比例|价格|多少钱|原曲|bgm|出处|几比几|几分几秒|几点|年份|版本号)/i;
 
+const HARD_AD_MARKER_RE =
+  /(?:恰饭|商单|恭喜接广|接广|广子|广告|金主爸爸|金主|甲方|带货|赞助)/;
+const SOFT_AD_SLANG_RE =
+  /(?:零帧起手|零桢起手|零桢起步|丝滑小连招|丝滑连招|触发连招|猝不及防|防不胜防|图穷匕见|话锋一转|点明中心主旨)/;
 const START_MARKER_RE =
-  /(?:猝不及防|防不胜防|图穷匕见|丝滑|恰饭|广告|来了来了|转折|带货|商单|开始带货)/;
+  /(?:猝不及防|防不胜防|图穷匕见|丝滑|恰饭|广告|来了来了|转折|带货|商单|开始带货|零帧起手|零桢起手|零桢起步|触发连招|恭喜接广|接广|金主|甲方)/;
 const LANDING_MARKER_RE =
   /(?:感谢指路|空降成功|安全着陆|欢迎回来|恰饭结束|广告结束|正片开始|指挥部|终于结束)/;
 const HYPE_MARKER_RE =
   /(?:前方高能|高能预警|名场面|awsl|笑死|泪目|神回|好听|燃起来了|帅炸|太强了)/i;
 
 const COMMERCIAL_PRIOR_RE =
-  /(?:推广|商单|赞助|恰饭|蓝链|评论区置顶|置顶评论|领券|优惠券|专属优惠|同款|购买链接|tb|jd)/i;
+  /(?:推广|商单|赞助|恰饭|蓝链|评论区置顶|置顶评论|领券|优惠券|专属优惠|同款|购买链接|tb|jd|b23\.tv\/mall-|mall\.bilibili\.com|item\.jd\.com|taobao\.com|tb\.cn|tmall\.com)/i;
 
 const CLOCK_TIME_RE = /(?:(\d{1,2})[:：])?(\d{1,2})[:：]([0-5]\d)/g;
 const SPOKEN_TIME_RE = /(\d{1,2})\s*分\s*([0-5]?\d)\s*秒?/g;
@@ -304,7 +308,7 @@ export function analyzeDanmaku(params: {
   if (duration <= 0 || danmakus.length < 15) return [];
 
   const pointers: PointerVote[] = [];
-  const startMarkers: { time: number; midKey: string }[] = [];
+  const startMarkers: { time: number; midKey: string; isHardAd: boolean }[] = [];
   const landingMarkers: { time: number; midKey: string }[] = [];
   const hypeMarkers: { time: number; midKey: string }[] = [];
 
@@ -314,8 +318,10 @@ export function analyzeDanmaku(params: {
     if (!text) continue;
     const midKey = dm.midHash || `anon_${i}`;
 
-    if (START_MARKER_RE.test(text)) {
-      startMarkers.push({ time: dm.progressSec, midKey });
+    const isHardAd = HARD_AD_MARKER_RE.test(text);
+    const isSoftSlang = SOFT_AD_SLANG_RE.test(text);
+    if (isHardAd || isSoftSlang || START_MARKER_RE.test(text)) {
+      startMarkers.push({ time: dm.progressSec, midKey, isHardAd });
     }
     if (LANDING_MARKER_RE.test(text)) {
       landingMarkers.push({ time: dm.progressSec, midKey });
@@ -346,26 +352,25 @@ export function analyzeDanmaku(params: {
     }
   }
 
-  if (pointers.length < 2) return [];
-
-  pointers.sort((a, b) => a.targetTime - b.targetTime);
-  const clusters: PointerVote[][] = [];
-  let currentCluster: PointerVote[] = [pointers[0]];
-
-  for (let i = 1; i < pointers.length; i += 1) {
-    const prev = currentCluster[currentCluster.length - 1];
-    if (pointers[i].targetTime - prev.targetTime <= 4) {
-      currentCluster.push(pointers[i]);
-    } else {
-      clusters.push(currentCluster);
-      currentCluster = [pointers[i]];
-    }
-  }
-  clusters.push(currentCluster);
-
   const segments: SkipSegment[] = [];
 
-  for (const cluster of clusters) {
+  if (pointers.length >= 2) {
+    pointers.sort((a, b) => a.targetTime - b.targetTime);
+    const clusters: PointerVote[][] = [];
+    let currentCluster: PointerVote[] = [pointers[0]];
+
+    for (let i = 1; i < pointers.length; i += 1) {
+      const prev = currentCluster[currentCluster.length - 1];
+      if (pointers[i].targetTime - prev.targetTime <= 4) {
+        currentCluster.push(pointers[i]);
+      } else {
+        clusters.push(currentCluster);
+        currentCluster = [pointers[i]];
+      }
+    }
+    clusters.push(currentCluster);
+
+    for (const cluster of clusters) {
     const uniqueByUser = new Map<string, PointerVote>();
     for (const vote of cluster) {
       if (!uniqueByUser.has(vote.midKey)) {
@@ -449,17 +454,102 @@ export function analyzeDanmaku(params: {
 
     if (!confidence) continue;
 
-    segments.push({
-      id: `dm_sp_${Math.round(bounded.start)}_${Math.round(bounded.end)}`,
-      start: bounded.start,
-      end: bounded.end,
-      category: "sponsor",
-      actionType: "skip",
-      confidence,
-      score: confidence === "high" ? 0.9 : 0.68,
-      source: commentMatched ? "hybrid" : "danmaku",
-      label: confidence === "high" ? "弹幕聚类恰饭" : "疑似恰饭"
-    });
+      segments.push({
+        id: `dm_sp_${Math.round(bounded.start)}_${Math.round(bounded.end)}`,
+        start: bounded.start,
+        end: bounded.end,
+        category: "sponsor",
+        actionType: "skip",
+        confidence,
+        score: confidence === "high" ? 0.9 : 0.68,
+        source: commentMatched ? "hybrid" : "danmaku",
+        label: confidence === "high" ? "弹幕聚类恰饭" : "疑似恰饭"
+      });
+    }
+  }
+
+  // 第 2 路：无时间戳恰饭暗语爆发 + 回归界碑检测
+  const slangHits = startMarkers
+    .filter((m) => HARD_AD_MARKER_RE.test(danmakus.find((d, idx) => (d.midHash || `anon_${idx}`) === m.midKey && d.progressSec === m.time)?.content || "") || SOFT_AD_SLANG_RE.test(danmakus.find((d, idx) => (d.midHash || `anon_${idx}`) === m.midKey && d.progressSec === m.time)?.content || ""))
+    .sort((a, b) => a.time - b.time);
+
+  if (slangHits.length >= 5) {
+    let idx = 0;
+    while (idx < slangHits.length) {
+      const winStart = slangHits[idx].time;
+      const winItems: typeof slangHits = [];
+      let j = idx;
+      while (j < slangHits.length && slangHits[j].time - winStart <= 20) {
+        winItems.push(slangHits[j]);
+        j += 1;
+      }
+
+      const uniqueUsers = new Map<string, number>();
+      for (const item of winItems) {
+        const prev = uniqueUsers.get(item.midKey);
+        if (prev === undefined || item.time < prev) {
+          uniqueUsers.set(item.midKey, item.time);
+        }
+      }
+
+      const burstUsers = uniqueUsers.size;
+      const hardAdUsers = new Set(
+        startMarkers
+          .filter(
+            (m) =>
+              m.isHardAd &&
+              m.time >= winStart - 2 &&
+              m.time <= winStart + 35
+          )
+          .map((m) => m.midKey)
+      ).size;
+
+      const passesDualLock =
+        burstUsers >= 5 &&
+        (hardAdUsers >= 2 ||
+          (commercialPrior && (hardAdUsers >= 1 || burstUsers >= 8)));
+
+      if (passesDualLock) {
+        const sortedUserTimes = [...uniqueUsers.values()].sort((a, b) => a - b);
+        const anchorStart = sortedUserTimes[1] ?? sortedUserTimes[0];
+        const start = Math.max(0, anchorStart - 2);
+
+        const futureLandings = landingMarkers
+          .filter((m) => m.time >= start + 15 && m.time <= Math.min(duration, start + 180))
+          .sort((a, b) => a.time - b.time);
+
+        let end: number;
+        if (futureLandings.length > 0) {
+          end = futureLandings[0].time;
+        } else if (duration - start <= 75) {
+          end = duration - 0.5;
+        } else {
+          end = Math.min(duration - 0.5, start + 45);
+        }
+
+        const bounded = clampSegmentBounds(start, end, duration);
+        if (bounded) {
+          const candidate: SkipSegment = {
+            id: `dm_burst_${Math.round(bounded.start)}_${Math.round(bounded.end)}`,
+            start: bounded.start,
+            end: bounded.end,
+            category: "sponsor",
+            actionType: "skip",
+            confidence: "medium",
+            score: 0.72,
+            source: "danmaku",
+            label: "弹幕爆发疑似恰饭"
+          };
+
+          if (!segments.some((existing) => segmentsOverlap(existing, candidate))) {
+            segments.push(candidate);
+          }
+        }
+        idx = j;
+      } else {
+        idx += 1;
+      }
+    }
   }
 
   return segments;

@@ -796,6 +796,19 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
   padding: 0 7px;
 }
 
+#bili-helper-root .bh-setting-select {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--bh-border);
+  border-radius: 7px;
+  color: inherit;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 11px;
+  height: 28px;
+  outline: none;
+  padding: 0 6px;
+}
+
 @media (prefers-color-scheme: dark) {
   #bili-helper-root .bh-skip-item,
   #bili-helper-root .bh-mini-btn {
@@ -803,7 +816,8 @@ html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
   }
 
   #bili-helper-root .bh-skip-select,
-  #bili-helper-root .bh-skip-input {
+  #bili-helper-root .bh-skip-input,
+  #bili-helper-root .bh-setting-select {
     background: rgba(255, 255, 255, 0.06);
   }
 }

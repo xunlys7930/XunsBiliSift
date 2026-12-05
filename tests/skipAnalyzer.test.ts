@@ -140,3 +140,74 @@ test("analyzeTextSources extracts viewPoints and comment timelines and resolves 
   assert.equal(merged[1].category, "sponsor");
   assert.equal(merged[1].source, "local");
 });
+
+test("analyzeDanmaku detects timestamp-less sponsor burst with landing marker and b23 mall prior", () => {
+  const textRes = analyzeTextSources({
+    desc: "-",
+    viewPoints: [],
+    comments: [
+      {
+        text: "感兴趣的朋友可以了解一下https://b23.tv/mall-B4bc0-6zBTT",
+        likes: 100,
+        isTop: true
+      }
+    ],
+    duration: 191
+  });
+  assert.equal(textRes.commercialPrior, true);
+
+  const danmakus: DanmakuItem[] = [
+    { progressSec: 149.2, content: "触发连招，零帧起手", midHash: "u1" },
+    { progressSec: 150.9, content: "零帧起手", midHash: "u2" },
+    { progressSec: 151.4, content: "《零帧起手》", midHash: "u3" },
+    { progressSec: 154.5, content: "零帧起手！", midHash: "u4" },
+    { progressSec: 156.0, content: "丝滑小连招", midHash: "u5" },
+    { progressSec: 157.1, content: "恭喜接广", midHash: "u6" },
+    { progressSec: 158.1, content: "感谢甲方催更", midHash: "u7" },
+    { progressSec: 159.0, content: "原来是金主爸爸催更了", midHash: "u8" },
+    { progressSec: 177.9, content: "欢迎回来", midHash: "l1" },
+    ...Array.from({ length: 10 }, (_, i) => ({
+      progressSec: 20 + i * 5,
+      content: "哈哈哈哈",
+      midHash: `n${i}`
+    }))
+  ];
+
+  const segs = analyzeDanmaku({
+    danmakus,
+    duration: 191,
+    commercialPrior: textRes.commercialPrior,
+    commentTargets: textRes.commentTargets
+  });
+
+  assert.equal(segs.length, 1);
+  assert.equal(segs[0].category, "sponsor");
+  assert.equal(segs[0].confidence, "medium");
+  assert.ok(segs[0].start >= 147 && segs[0].start <= 151);
+  assert.ok(segs[0].end >= 177 && segs[0].end <= 179);
+});
+
+test("analyzeDanmaku does NOT false-trigger on gaming slang burst without hard ad words or commercial prior", () => {
+  const danmakus: DanmakuItem[] = [
+    { progressSec: 40, content: "零帧起手！", midHash: "g1" },
+    { progressSec: 42, content: "丝滑小连招", midHash: "g2" },
+    { progressSec: 44, content: "触发连招了", midHash: "g3" },
+    { progressSec: 46, content: "零帧起手", midHash: "g4" },
+    { progressSec: 48, content: "丝滑连招", midHash: "g5" },
+    { progressSec: 50, content: "猝不及防", midHash: "g6" },
+    ...Array.from({ length: 12 }, (_, i) => ({
+      progressSec: 70 + i * 2,
+      content: "帅啊",
+      midHash: `m${i}`
+    }))
+  ];
+
+  const segs = analyzeDanmaku({
+    danmakus,
+    duration: 300,
+    commercialPrior: false,
+    commentTargets: []
+  });
+
+  assert.equal(segs.length, 0);
+});

@@ -108,7 +108,7 @@ export function analyzeSubtitles(params: {
     const len = end - start;
     if (len < 10 || len > 240 || len / duration > 0.55) continue;
 
-    const isHigh = commercialPrior && strongCount >= 2;
+    const hasPriorBoost = commercialPrior && strongCount >= 2;
 
     segments.push({
       id: `sub_sp_${Math.round(start)}_${Math.round(end)}`,
@@ -116,10 +116,10 @@ export function analyzeSubtitles(params: {
       end,
       category: "sponsor",
       actionType: "skip",
-      confidence: isHigh ? "high" : "medium",
-      score: isHigh ? 0.86 : 0.64,
+      confidence: "medium",
+      score: hasPriorBoost ? 0.78 : 0.64,
       source: "subtitle",
-      label: isHigh ? "字幕识别恰饭" : "字幕疑似恰饭"
+      label: hasPriorBoost ? "字幕识别疑似恰饭" : "字幕疑似恰饭"
     });
   }
 

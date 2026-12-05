@@ -200,6 +200,15 @@ function panelMarkup(): string {
           <span><strong>启用自动空降</strong><small>进度条标出并跳过恰饭/片头片尾</small></span>
           <input type="checkbox" data-setting="enableAutoSkip" />
         </label>
+        <div class="bh-setting-row">
+          <span><strong>跳过恰饭广告</strong><small>高置信自动跳，疑似弹按钮</small></span>
+          <select class="bh-setting-select" data-setting="skipSponsorMode" aria-label="跳过恰饭广告">
+            <option value="auto">自动跳高置信</option>
+            <option value="manual">仅手动提示</option>
+            <option value="show">仅进度条</option>
+            <option value="off">关闭</option>
+          </select>
+        </div>
         <label class="bh-setting-row">
           <span><strong>AI / CC 字幕识别恰饭</strong><small>少弹幕视频自动识别口播推广</small></span>
           <input type="checkbox" data-setting="enableSubtitleDetect" />
