@@ -1,63 +1,51 @@
-html[data-bili-helper-hide-danmaku] .bpx-player-render-dm-wrap,
-html[data-bili-helper-hide-danmaku] .bpx-player-row-dm-wrap,
-html[data-bili-helper-hide-danmaku] .bpx-player-adv-dm-wrap,
-html[data-bili-helper-hide-danmaku] .bpx-player-bas-dm-wrap,
-html[data-bili-helper-hide-danmaku] .bpx-player-cmd-dm-wrap,
-html[data-bili-helper-hide-danmaku] .bpx-player-dm-wrap,
-html[data-bili-helper-hide-danmaku] .bilibili-player-video-danmaku,
-html[data-bili-helper-hide-danmaku] .danmaku-screen {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  visibility: hidden !important;
-}
-
 html[data-bili-helper-hide-charge-videos]
   [data-bili-helper-charge-video] {
   display: none !important;
 }
 
-html[data-bili-helper-hide-sidebar-ads]
-  .right-container
-  .video-card-ad-small,
+html[data-bili-helper-hide-sidebar-ads] #slide_ad,
+html[data-bili-helper-hide-sidebar-ads] .slide-ad-exp,
+html[data-bili-helper-hide-sidebar-ads] .ad-floor-exp,
+html[data-bili-helper-hide-sidebar-ads] #right-bottom-banner,
+html[data-bili-helper-hide-sidebar-ads] .right-container .video-card-ad-small,
 html[data-bili-helper-hide-sidebar-ads] .right-container .ad-report,
-html[data-bili-helper-hide-sidebar-ads]
-  .right-container
-  [data-is-ad="true"] {
+html[data-bili-helper-hide-sidebar-ads] .right-container [data-is-ad="true"],
+html[data-bili-helper-hide-sidebar-ads] .right-container .vcd,
+html[data-bili-helper-hide-sidebar-ads] .right-container .bili-ad-card,
+html[data-bili-helper-hide-sidebar-ads] .right-container .video-page-game-card-small,
+html[data-bili-helper-hide-sidebar-ads] #bannerAd,
+html[data-bili-helper-hide-sidebar-ads] .video-ad-creative-card,
+html[data-bili-helper-hide-sidebar-ads] .ad-report.strip-ad,
+html[data-bili-helper-hide-sidebar-ads] .strip-ad,
+html[data-bili-helper-hide-sidebar-ads] .left-container .ad-report,
+html[data-bili-helper-hide-sidebar-ads] .left-container [data-is-ad="true"],
+html[data-bili-helper-hide-sidebar-ads] .left-container-under-player .ad-report,
+html[data-bili-helper-hide-sidebar-ads] [data-bili-helper-sidebar-ad] {
+  display: none !important;
+}
+
+html[data-bili-helper-hide-activity-banners] .activity-m-v1,
+html[data-bili-helper-hide-activity-banners] #activity_vote,
+html[data-bili-helper-hide-activity-banners] .video-activity-banner,
+html[data-bili-helper-hide-activity-banners] [data-bili-helper-activity-banner] {
   display: none !important;
 }
 
 html[data-bili-helper-hide-home-ads] [data-bili-helper-home-ad],
-html[data-bili-helper-hide-promoted-videos]
-  [data-bili-helper-promoted-video],
-html[data-bili-helper-hide-content-live]
-  [data-bili-helper-content-type="live"],
-html[data-bili-helper-hide-content-bangumi]
-  [data-bili-helper-content-type="bangumi"],
-html[data-bili-helper-hide-content-movie]
-  [data-bili-helper-content-type="movie"],
-html[data-bili-helper-hide-content-tv]
-  [data-bili-helper-content-type="tv"],
-html[data-bili-helper-hide-content-guochuang]
-  [data-bili-helper-content-type="guochuang"],
-html[data-bili-helper-hide-content-variety]
-  [data-bili-helper-content-type="variety"],
-html[data-bili-helper-hide-advanced-videos]
-  [data-bili-helper-advanced-filter] {
-  display: none !important;
-}
-
-html[data-bili-helper-focus-mode] .right-container,
-html[data-bili-helper-focus-mode] .recommend-list-v1,
-html[data-bili-helper-focus-mode] #reco_list,
-html[data-bili-helper-focus-mode] .video-page-card-small,
-html[data-bili-helper-focus-mode] .video-page-special-card-small,
-html[data-bili-helper-focus-mode] .video-card-ad-small,
-html[data-bili-helper-focus-mode] .pop-live-small-mode,
-html[data-bili-helper-focus-mode] #commentapp,
-html[data-bili-helper-focus-mode] .comment-container,
-html[data-bili-helper-focus-mode] .reply-warp,
-html[data-bili-helper-focus-mode] .bili-comments,
-html[data-bili-helper-focus-mode] .ad-report {
+html[data-bili-helper-hide-promoted-videos] [data-bili-helper-promoted-video],
+html[data-bili-helper-hide-content-live] [data-bili-helper-content-type="live"],
+html[data-bili-helper-hide-content-bangumi] [data-bili-helper-content-type="bangumi"],
+html[data-bili-helper-hide-content-movie] [data-bili-helper-content-type="movie"],
+html[data-bili-helper-hide-content-tv] [data-bili-helper-content-type="tv"],
+html[data-bili-helper-hide-content-guochuang] [data-bili-helper-content-type="guochuang"],
+html[data-bili-helper-hide-content-variety] [data-bili-helper-content-type="variety"],
+html[data-bili-helper-hide-content-documentary] [data-bili-helper-content-type="documentary"],
+html[data-bili-helper-hide-content-course] [data-bili-helper-content-type="course"],
+html[data-bili-helper-hide-content-manga] [data-bili-helper-content-type="manga"],
+html[data-bili-helper-hide-content-match] [data-bili-helper-content-type="match"],
+html[data-bili-helper-hide-content-game] [data-bili-helper-content-type="game"],
+html[data-bili-helper-hide-content-other] [data-bili-helper-content-type="other"],
+html[data-bili-helper-hide-advanced-videos] [data-bili-helper-advanced-filter] {
   display: none !important;
 }
 
@@ -74,8 +62,8 @@ html[data-bili-helper-focus-mode] .ad-report {
   font-size: 13px;
   line-height: 1.4;
   position: fixed;
-  right: 20px;
-  top: 38%;
+  right: 14px;
+  top: 42%;
   z-index: 2147483646;
 }
 
@@ -99,7 +87,7 @@ html[data-bili-helper-focus-mode] .ad-report {
   flex-direction: column;
   overflow: hidden;
   transition: box-shadow 160ms ease, transform 160ms ease;
-  width: 126px;
+  width: 136px;
 }
 
 #bili-helper-root .bh-shell:hover {
@@ -154,6 +142,10 @@ html[data-bili-helper-focus-mode] .ad-report {
   height: 25px;
   justify-content: center;
   width: 25px;
+}
+
+#bili-helper-root .bh-brand-text {
+  white-space: nowrap;
 }
 
 #bili-helper-root .bh-brand-arrow {

@@ -4,18 +4,19 @@
 
 ## 开发环境
 
-项目无需安装依赖或执行构建：
+本项目使用 TypeScript + esbuild 构建为 Chrome / Edge Manifest V3 扩展：
 
 1. Fork 并克隆仓库。
-2. 在 Chrome 的 `chrome://extensions/` 中开启“开发者模式”。
-3. 点击“加载已解压的扩展程序”，选择仓库根目录。
-4. 修改代码后，在扩展管理页重新加载扩展，再刷新哔哩哔哩页面。
+2. 安装开发依赖并构建：`npm install && npm run build`（开发时可使用 `npm run watch`）。
+3. 在 Chrome 的 `chrome://extensions/`（或 Edge 的 `edge://extensions/`）中开启“开发者模式”。
+4. 点击“加载已解压的扩展程序”，选择构建生成的 `dist/` 目录。
+5. 修改源码并重新构建后，在扩展管理页重新加载扩展，再刷新哔哩哔哩页面。
 
 ## 提交改动
 
 - 一个 Pull Request 尽量只处理一个主题。
-- 保持现有原生 JavaScript、HTML 和 CSS 风格，不引入不必要的运行时依赖。
-- 新增设置时，同步更新默认值、弹窗控件、内容脚本处理逻辑和 README。
+- 保持零运行时依赖的 TypeScript / 原生 DOM 风格，不引入重型 UI 框架。
+- 新增设置时，同步更新 `src/shared/settings.ts`、弹窗控件、悬浮面板、内容脚本处理逻辑与 README。
 - 页面选择器应尽量兼容哔哩哔哩的动态加载，并避免误隐藏普通内容。
 - 不接受绕过充电专属、会员、付费或其他访问权限的功能。
 
@@ -24,12 +25,13 @@
 提交前至少运行：
 
 ```powershell
-node --check src/content.js
-node --check popup/popup.js
-Get-Content -Raw manifest.json | ConvertFrom-Json | Out-Null
+npm run typecheck
+npm run build
+npm test
+Get-Content -Raw dist/manifest.json | ConvertFrom-Json | Out-Null
 ```
 
-同时请在 Chrome 中手动检查首页和一个视频详情页，确认弹窗、悬浮面板和相关过滤开关正常工作。
+同时请在 Chrome 或 Edge 中手动检查首页、搜索页、动态页和视频详情页，确认弹窗、悬浮面板和相关过滤开关正常工作。
 
 ## 问题反馈
 

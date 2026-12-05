@@ -50,7 +50,7 @@
         <label class="setting-row">
           <span class="setting-copy">
             <strong>悬浮工具栏</strong>
-            <small>首页显示过滤入口，视频页显示完整工具</small>
+            <small>首页/搜索/动态显示过滤入口，视频页显示完整工具</small>
           </span>
           <span class="toggle">
             <input id="showFloatingPanel" type="checkbox" />
@@ -83,17 +83,6 @@
             <option value="2">2×</option>
             <option value="3">3×</option>
           </select>
-        </label>
-
-        <label class="setting-row">
-          <span class="setting-copy">
-            <strong>隐藏弹幕</strong>
-            <small>只隐藏画面上的弹幕层</small>
-          </span>
-          <span class="toggle">
-            <input id="hideDanmaku" type="checkbox" />
-            <span class="toggle-ui"></span>
-          </span>
         </label>
 
         <label class="setting-row">
@@ -132,10 +121,21 @@
         <label class="setting-row">
           <span class="setting-copy">
             <strong>隐藏播放页广告</strong>
-            <small>过滤右侧推荐列表顶部的广告卡片</small>
+            <small>右侧轮播、游戏推广与视频下方广告</small>
           </span>
           <span class="toggle">
             <input id="hideSidebarAds" type="checkbox" />
+            <span class="toggle-ui"></span>
+          </span>
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-copy">
+            <strong>隐藏活动推广横幅</strong>
+            <small>视频下方官方活动征集横幅</small>
+          </span>
+          <span class="toggle">
+            <input id="hideActivityBanners" type="checkbox" />
             <span class="toggle-ui"></span>
           </span>
         </label>
@@ -145,32 +145,7 @@
             <strong>内容类型过滤</strong>
             <small>每项会明确显示“保留”或“已屏蔽”</small>
           </span>
-          <div class="filter-chip-grid">
-            <label class="filter-chip">
-              <input id="hideLiveContent" type="checkbox" />
-              <span>直播</span>
-            </label>
-            <label class="filter-chip">
-              <input id="hideBangumiContent" type="checkbox" />
-              <span>番剧</span>
-            </label>
-            <label class="filter-chip">
-              <input id="hideMovieContent" type="checkbox" />
-              <span>电影</span>
-            </label>
-            <label class="filter-chip">
-              <input id="hideTvContent" type="checkbox" />
-              <span>电视剧</span>
-            </label>
-            <label class="filter-chip">
-              <input id="hideGuochuangContent" type="checkbox" />
-              <span>国创</span>
-            </label>
-            <label class="filter-chip">
-              <input id="hideVarietyContent" type="checkbox" />
-              <span>综艺</span>
-            </label>
-          </div>
+          <div id="content-type-grid" class="filter-chip-grid"></div>
         </div>
 
         <div class="advanced-filter-block">
@@ -226,20 +201,11 @@
           </p>
         </div>
 
-        <label class="setting-row">
-          <span class="setting-copy">
-            <strong>专注模式</strong>
-            <small>隐藏推荐列表、广告和评论区</small>
-          </span>
-          <span class="toggle">
-            <input id="focusMode" type="checkbox" />
-            <span class="toggle-ui"></span>
-          </span>
-        </label>
+        <div class="advanced-filter-block">
       </section>
 
       <footer class="footer">
-        快捷键：Alt + Shift + R / C / S / D / F
+        快捷键：Alt + Shift + R / C / S
       </footer>
     </main>
     <div id="popup-toast" class="popup-toast" role="status" aria-live="polite"></div>

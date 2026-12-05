@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "XunsBiliSift",
   "short_name": "XunsBiliSift",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "哔哩哔哩内容筛选助手：提供可拖动面板、视频快捷工具，以及广告、关键词、UP 主、时长和内容类型过滤。",
   "author": "xunlys7930",
   "homepage_url": "https://github.com/xunlys7930/XunsBiliSift",
@@ -11,8 +11,15 @@
     "storage"
   ],
   "host_permissions": [
-    "https://www.bilibili.com/*"
+    "https://www.bilibili.com/*",
+    "https://search.bilibili.com/*",
+    "https://t.bilibili.com/*",
+    "https://api.bilibili.com/*"
   ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "action": {
     "default_title": "XunsBiliSift · 哔哩哔哩内容筛选助手",
     "default_popup": "popup/popup.html"
@@ -20,13 +27,27 @@
   "content_scripts": [
     {
       "matches": [
-        "https://www.bilibili.com/*"
+        "https://www.bilibili.com/*",
+        "https://search.bilibili.com/*",
+        "https://t.bilibili.com/*"
       ],
       "js": [
-        "src/content.js"
+        "main-world.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.bilibili.com/*",
+        "https://search.bilibili.com/*",
+        "https://t.bilibili.com/*"
+      ],
+      "js": [
+        "content.js"
       ],
       "css": [
-        "src/content.css"
+        "content.css"
       ],
       "run_at": "document_idle"
     }

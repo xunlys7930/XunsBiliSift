@@ -1,40 +1,51 @@
 # XunsBiliSift
 
-XunsBiliSift 是一个零依赖、无需构建的 Chrome / Edge 扩展，为哔哩哔哩首页和视频页增加内容筛选与常用快捷功能。
+XunsBiliSift 是一个基于 TypeScript + esbuild 构建的轻量级 Chrome / Edge（Manifest V3）扩展，为哔哩哔哩首页、搜索页、动态页和视频页提供内容筛选与常用快捷功能。
 
 > 本扩展不会解锁、破解或绕过充电专属及其他付费内容的访问权限；相关功能仅用于识别和隐藏不希望看到的卡片。
 
 ## 已有功能
 
-- 首页显示精简悬浮窗，只保留“过滤设置”入口
+- 首页、搜索页和动态页显示精简悬浮窗，保留“内容过滤”设置入口
 - 视频详情页显示完整悬浮工具栏，提供视频快捷操作和过滤设置
 - 悬浮窗可拖动、可收起并能记住位置
 - 内容类型按钮明确显示“保留”或“已屏蔽”，开关打开即表示屏蔽
+- 首页内容类型全面支持：直播、番剧、电影、电视剧、国创、综艺、纪录片、课堂、漫画、赛事、游戏、其他推广
 - 一键循环切换 `0.5×` 到 `3×` 播放速度
-- 记住上次播放倍速，并在切换视频后自动恢复
+- 记住上次播放倍速，并在切换视频或起播时防止播放器重置回 `1×`
 - 复制带当前播放时间的分享链接
 - 将当前视频画面保存为 PNG 图片
-- 隐藏视频画面上的弹幕
 - 自动识别并隐藏首页、搜索页和推荐列表中的充电专属视频
-- 分别隐藏首页广告和右下角带小火箭的推广视频
-- 自动隐藏视频页右侧推荐列表中的广告卡片
-- 按需隐藏直播、番剧、电影、电视剧、国创和综艺内容
+- 隐藏首页广告、带小火箭的推广视频、播放页右侧轮播/游戏推广以及视频下方商业横幅和活动横幅
 - 按标题多关键词过滤，分别支持 OR（任一命中）和 AND（全部命中）逻辑
 - 按 UP 主名称或 UID 关键词过滤，并可精确屏蔽指定 UP 名称、UID 或空间链接
 - 按视频时长范围过滤，只保留符合最短和最长分钟数的内容
-- 隐藏完整网格项，让首页剩余卡片自动补位
-- 专注模式：隐藏推荐列表、广告和评论区
-- 所有设置通过浏览器同步存储保存
+- 所有偏好设置通过浏览器同步存储保存
 
-## 安装
+## 构建与安装
+
+### 环境要求
+
+- Node.js 20+
+
+### 构建步骤
+
+```powershell
+npm install
+npm run build
+```
+
+构建产物会输出到 `dist/` 目录。
+
+### 加载到浏览器
 
 1. 打开 Chrome 的 `chrome://extensions/`，或 Edge 的 `edge://extensions/`。
 2. 打开页面右上角的“开发者模式”。
 3. 点击“加载已解压的扩展程序”。
-4. 下载或克隆本仓库，并选择其中的 `XunsBiliSift` 项目文件夹。
-5. 打开或刷新哔哩哔哩首页或视频页面。
+4. 选择本仓库构建生成的 `dist/` 文件夹。
+5. 打开或刷新哔哩哔哩首页、搜索页、动态页或视频页面。
 
-修改代码后，在扩展管理页点击本扩展的“重新加载”，再刷新哔哩哔哩页面即可看到变化。
+修改源码后运行 `npm run build`（或 `npm run watch` 监听模式），在扩展管理页点击本扩展的“重新加载”，再刷新哔哩哔哩页面即可看到变化。
 
 ## 高级过滤说明
 
@@ -50,34 +61,43 @@ XunsBiliSift 是一个零依赖、无需构建的 Chrome / Edge 扩展，为哔�
 | `Alt + Shift + R` | 切换播放倍速 |
 | `Alt + Shift + C` | 复制当前时间链接 |
 | `Alt + Shift + S` | 保存视频截帧 |
-| `Alt + Shift + D` | 显示或隐藏弹幕 |
-| `Alt + Shift + F` | 开启或关闭专注模式 |
 
 ## 项目结构
 
 ```text
 XunsBiliSift/
-├─ manifest.json       # 扩展清单
-├─ popup/
-│  ├─ popup.html       # 点击扩展图标后的控制面板
-│  ├─ popup.css
-│  └─ popup.js
-└─ src/
-   ├─ content.css      # 页面净化和悬浮工具栏样式
-   └─ content.js       # 视频页功能逻辑
+├─ package.json
+├─ tsconfig.json
+├─ scripts/
+│  └─ build.mjs               # esbuild 构建脚本，输出至 dist/
+├─ src/
+│  ├─ manifest.json           # MV3 扩展清单
+│  ├─ shared/                 # 设置、存储与纯函数过滤规则引擎
+│  ├─ background/             # Service Worker
+│  ├─ main-world/             # MAIN world 路由与网络事件桥接
+│  ├─ content/                # 内容脚本（DOM 过滤、播放器控制、悬浮面板）
+│  └─ popup/                  # 扩展弹窗控制面板
+└─ tests/
+   └─ filterRules.test.ts     # 规则引擎单元测试
 ```
 
 ## 权限说明
 
-- `storage`：保存插件开关和播放倍速。
+- `storage`：保存插件开关、过滤规则和本地状态。
 - `activeTab`：从扩展弹窗向当前页面发送快捷操作。
-- `https://www.bilibili.com/*`：仅在哔哩哔哩网页中注入助手。
+- `https://www.bilibili.com/*`、`https://search.bilibili.com/*`、`https://t.bilibili.com/*`、`https://api.bilibili.com/*`：在哔哩哔哩相关页面注入助手并支持扩展能力。
 
 扩展不会上传浏览记录、账号信息或视频数据。
 
 ## 参与贡献
 
 欢迎提交 Issue 或 Pull Request。开发约定和验证方式请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 联系与交流
+
+- 作者：`xunlys7930`
+- QQ 群：`1073623448`
+- 问题反馈：[GitHub Issues](https://github.com/xunlys7930/XunsBiliSift/issues)
 
 ## 许可证
 

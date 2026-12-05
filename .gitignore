@@ -12,6 +12,8 @@ Desktop.ini
 node_modules/
 dist/
 *.zip
+*.crx
+*.pem
 
 # Logs
 *.log
